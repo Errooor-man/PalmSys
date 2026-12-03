@@ -1,0 +1,65 @@
+# 参与开发 / 改代码须知
+
+## 一分钟上手
+
+```bat
+:: 开发时直接从仓库根目录跑（需要 Python 3.10+，带 tkinter）
+pythonw run.pyw
+
+:: 或者用脚本
+scripts\run_dev.bat
+```
+
+打包发布：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build_release.ps1     # dist\掌上系统\ + 压缩包
+powershell -ExecutionPolicy Bypass -File scripts\build_installer.ps1   # dist\掌上系统安装程序.exe
+```
+
+自测：
+
+```bat
+python tests\smoke_test.py
+```
+
+## 代码地图
+
+| 目录/文件 | 作用 |
+| --- | --- |
+| `app/manager.py` | 总控：启动、托盘/圆钮、整理模式、面板、扫描、退出（`APP_VERSION` 在这里） |
+| `app/launcher.py` | 小白（桌宠）：点击、拖拽、贴边、说话气泡 |
+| `app/dock.py` | 悬浮球列 |
+| `app/panel.py` | 分区面板（图标网格、拖拽换分区） |
+| `app/store.py` | 桌面分区与设置（`data/config.json`） |
+| `app/system.py` | 系统数据层：用户、属性、任务、商店、成就、便条、自动奖励… |
+| `app/system_ui.py` | 系统页面（十个标签页 + 各种小窗） |
+| `app/winapi.py` | Windows 原生调用（桌面图标、任务栏、拖放、剪贴板…） |
+| `app/skin.py` / `app/raster.py` / `app/png.py` | 纯 Python 画图与 PNG 编码 |
+| `installer/` | 安装/卸载程序的 C# 源码（`csc` 编译） |
+| `launcher/` | `启动.exe` / `创建桌面快捷方式.exe` 的 C# 源码与编译产物 |
+| `scripts/` | 打包、编译、截图等辅助脚本 |
+| `tests/` | 冒烟测试 |
+
+## 提交信息
+
+用 [约定式提交](https://www.conventionalcommits.org/zh-hans/)：
+
+```
+feat(panel): 支持把软件拖到别的小球
+fix(winapi): 修正部分 Win11 上图标还原不回来
+docs(readme): 补安装包说明
+refactor(system): 抽出 roll_auto_reward
+chore(build): 打包脚本支持 -NoZip
+```
+
+常用 scope：`pet` `panel` `dock` `system` `ui` `winapi` `installer` `build` `docs`。
+
+## 规矩
+
+1. **新功能先进 `dev`**，不要直接提 `main`（`main` 是随时能发出去的正式版）。
+2. 改动涉及 `data/` 结构时，记得在 `app/system.py` 的 `_normalize()` 里加迁移，老档案才能平滑升级。
+3. 只依赖 **Python 标准库**（tkinter 自带），不要引入第三方包——这样 `runtime/` 才能直接内嵌。
+4. 所有界面文字用中文（英文版在 `feature/i18n-en` 分支做）。
+5. 提交前跑一遍 `python tests\smoke_test.py`。
+6. `data/`、`dist/`、`runtime/` 都在 `.gitignore` 里，别强推上去。

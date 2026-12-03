@@ -1,0 +1,30 @@
+# 用户数据（个人档案、便条、附件、商店记录…）——绝不入库
+/data/
+
+# 构建产物（发布目录 / 压缩包 / 安装程序）
+/dist/
+
+# 内置的 Python 运行时（50 MB+，本地构建用）
+/runtime/
+
+# 作者私有资料（原样保留在工作区，但不进仓库）
+/作者文档（勿动）.txt
+/备份（勿动）/
+
+# 开发 / 测试时的临时目录
+/_dev*/
+/_dsh_*/
+/_tmp*/
+/_smoke*/
+/tests/.work/
+__pycache__/
+*.py[cod]
+*.log
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+*.user
+.DS_Store
+Thumbs.db
+desktop.ini

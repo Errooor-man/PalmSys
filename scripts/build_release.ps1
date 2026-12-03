@@ -1,0 +1,68 @@
+﻿# 打包发布版：生成 dist/掌上系统/（可直接发给别人的绿色包）+ dist/掌上系统.zip
+#
+#   powershell -ExecutionPolicy Bypass -File scripts\build_release.ps1
+#   powershell -ExecutionPolicy Bypass -File scripts\build_release.ps1 -NoZip
+#
+param(
+    [switch]$NoZip,
+    [switch]$NoRuntime
+)
+
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent $PSScriptRoot
+$dist = Join-Path $root "dist"
+$app = Join-Path $dist "掌上系统"
+$zip = Join-Path $dist "掌上系统.zip"
+
+Write-Host "== 清理 ==" -ForegroundColor Cyan
+if (Test-Path $app) { Remove-Item $app -Recurse -Force }
+New-Item -ItemType Directory -Path $app -Force | Out-Null
+
+Write-Host "== 拷贝代码 ==" -ForegroundColor Cyan
+Copy-Item (Join-Path $root "app") $app -Recurse
+Copy-Item (Join-Path $root "assets") $app -Recurse
+Copy-Item (Join-Path $root "run.pyw") $app
+Copy-Item (Join-Path $root "README.md") $app
+Copy-Item (Join-Path $root "使用说明.txt") $app -ErrorAction SilentlyContinue
+Copy-Item (Join-Path $root "LICENSE") $app -ErrorAction SilentlyContinue
+Get-ChildItem $app -Recurse -Directory -Filter "__pycache__" | Remove-Item -Recurse -Force
+
+# 只用得到图片，文档目录别整包塞进去
+$docs = Join-Path $root "docs"
+if (Test-Path $docs) {
+    New-Item -ItemType Directory -Path (Join-Path $app "docs") -Force | Out-Null
+    Get-ChildItem $docs -Filter "*.png" | Copy-Item -Destination (Join-Path $app "docs")
+}
+
+Write-Host "== 拷贝启动器 ==" -ForegroundColor Cyan
+Copy-Item (Join-Path $root "launcher\bin\*.exe") $app
+Copy-Item (Join-Path $root "installer\bin\卸载.exe") $app
+New-Item -ItemType Directory -Path (Join-Path $app "备用启动器") -Force | Out-Null
+Copy-Item (Join-Path $root "launcher\bat\*.bat") (Join-Path $app "备用启动器")
+
+if (-not $NoRuntime) {
+    $rt = Join-Path $root "runtime"
+    if (Test-Path $rt) {
+        Write-Host "== 拷贝内置运行时（约 50 MB，稍等）==" -ForegroundColor Cyan
+        Copy-Item $rt $app -Recurse
+    } else {
+        Write-Warning "没有找到 runtime\，发布包需要用户自己装 Python。"
+    }
+}
+
+if (-not $NoZip) {
+    Write-Host "== 压缩 ==" -ForegroundColor Cyan
+    if (Test-Path $zip) { Remove-Item $zip -Force }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [System.IO.Compression.ZipFile]::CreateFromDirectory(
+        $app, $zip,
+        [System.IO.Compression.CompressionLevel]::Optimal,
+        $true)   # 保留顶层「掌上系统」目录
+    $mb = [math]::Round((Get-Item $zip).Length / 1MB, 1)
+    Write-Host "完成：dist\掌上系统.zip（$mb MB）" -ForegroundColor Green
+} else {
+    Write-Host "完成：dist\掌上系统\" -ForegroundColor Green
+}
+
+$files = (Get-ChildItem $app -Recurse -File | Measure-Object).Count
+Write-Host "发布目录共 $files 个文件" -ForegroundColor Green

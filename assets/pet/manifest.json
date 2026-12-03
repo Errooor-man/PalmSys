@@ -1,0 +1,633 @@
+{
+  "schemaVersion": 1,
+  "version": "2.4.0",
+  "name": "square-face-pet",
+  "displayName": "方脸桌宠",
+  "canvas": {
+    "width": 32,
+    "height": 32
+  },
+  "anchor": {
+    "x": 16,
+    "y": 32
+  },
+  "pixelArt": true,
+  "scale": {
+    "recommended": 4,
+    "integerOnly": true,
+    "filter": "nearest"
+  },
+  "palette": {
+    "transparent": "transparent",
+    "ink": "#000000",
+    "paper": "#FFFFFF",
+    "shade": "#696A6A",
+    "accent": "#FBF236",
+    "blush": [
+      "#FB4545",
+      "#FB7070",
+      "#FF0000"
+    ],
+    "questionBlue": "#0095FF",
+    "coolBlue": "#9BADB7",
+    "bulbOrange": "#FF6700",
+    "sleepBlue": "#639BFF"
+  },
+  "source": {
+    "enter": "source/膨胀出现.gif",
+    "cool": "source/墨镜装酷.gif",
+    "idle": "source/待机.gif",
+    "idleShy": "source/待机害羞.gif",
+    "question": "source/疑问.gif",
+    "realization": "source/恍然大悟.gif",
+    "smile": "source/微笑.gif",
+    "sleepy": "source/困.gif",
+    "speechless": "source/无语.gif"
+  },
+  "sheet": {
+    "layout": "horizontal",
+    "cellWidth": 32,
+    "cellHeight": 32,
+    "padding": 0
+  },
+  "usage": {
+    "start": "enter",
+    "defaultLoop": "idle",
+    "idleAlternates": [
+      "cool",
+      "idleShy",
+      "smile",
+      "sleepy"
+    ],
+    "whileDragging": {
+      "left": "dragLeft",
+      "right": "dragRight",
+      "up": "dragUp",
+      "down": "dragDown"
+    },
+    "onRelease": "idle",
+    "docking": {
+      "top": "shrinkTop",
+      "bottom": "shrinkBottom",
+      "left": "shrinkLeft",
+      "right": "shrinkRight",
+      "restore": "reverse",
+      "hold": "last-frame"
+    },
+    "oneShotReturn": "idle",
+    "reactions": {
+      "question": "idle",
+      "speechless": "idle",
+      "surprised": "idle",
+      "happy": "idle",
+      "frustrated": "idle",
+      "realization": "idle"
+    }
+  },
+  "animations": {
+    "enter": {
+      "label": "膨胀出现",
+      "gif": "gifs/enter.gif",
+      "gif4x": "gifs@4x/enter.gif",
+      "spritesheet": "spritesheets/enter.png",
+      "spritesheet4x": "spritesheets@4x/enter.png",
+      "framesDir": "frames/enter",
+      "frameCount": 9,
+      "durationsMs": [
+        100,
+        100,
+        200,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": false,
+      "fps": 9.0,
+      "next": "idle",
+      "note": "原始素材，帧内容和时长保持不变。"
+    },
+    "cool": {
+      "label": "墨镜耍酷",
+      "gif": "gifs/cool.gif",
+      "gif4x": "gifs@4x/cool.gif",
+      "spritesheet": "spritesheets/cool.png",
+      "spritesheet4x": "spritesheets@4x/cool.png",
+      "framesDir": "frames/cool",
+      "frameCount": 7,
+      "durationsMs": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": true,
+      "fps": 10.0,
+      "next": null,
+      "note": "原始素材，帧内容和时长保持不变。"
+    },
+    "idle": {
+      "label": "待机",
+      "gif": "gifs/idle.gif",
+      "gif4x": "gifs@4x/idle.gif",
+      "spritesheet": "spritesheets/idle.png",
+      "spritesheet4x": "spritesheets@4x/idle.png",
+      "framesDir": "frames/idle",
+      "frameCount": 6,
+      "durationsMs": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": true,
+      "fps": 10.0,
+      "next": null,
+      "note": "使用你复制到文件夹中的《待机.gif》，帧内容和时长保持不变。",
+      "sourceRef": "source/待机.gif"
+    },
+    "idleShy": {
+      "label": "待机害羞",
+      "gif": "gifs/idleShy.gif",
+      "gif4x": "gifs@4x/idleShy.gif",
+      "spritesheet": "spritesheets/idleShy.png",
+      "spritesheet4x": "spritesheets@4x/idleShy.png",
+      "framesDir": "frames/idleShy",
+      "frameCount": 11,
+      "durationsMs": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": true,
+      "fps": 10.0,
+      "next": null,
+      "note": "使用你制作的《待机害羞.gif》，帧内容和时长保持不变。",
+      "sourceRef": "source/待机害羞.gif"
+    },
+    "smile": {
+      "label": "微笑",
+      "gif": "gifs/smile.gif",
+      "gif4x": "gifs@4x/smile.gif",
+      "spritesheet": "spritesheets/smile.png",
+      "spritesheet4x": "spritesheets@4x/smile.png",
+      "framesDir": "frames/smile",
+      "frameCount": 9,
+      "durationsMs": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": true,
+      "fps": 10.0,
+      "next": null,
+      "note": "使用你制作的《微笑.gif》，帧内容和时长保持不变。",
+      "sourceRef": "source/微笑.gif"
+    },
+    "sleepy": {
+      "label": "困",
+      "gif": "gifs/sleepy.gif",
+      "gif4x": "gifs@4x/sleepy.gif",
+      "spritesheet": "spritesheets/sleepy.png",
+      "spritesheet4x": "spritesheets@4x/sleepy.png",
+      "framesDir": "frames/sleepy",
+      "frameCount": 10,
+      "durationsMs": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": true,
+      "fps": 10.0,
+      "next": null,
+      "note": "使用你制作的《困.gif》，帧内容和时长保持不变。",
+      "sourceRef": "source/困.gif"
+    },
+    "speechless": {
+      "label": "无语",
+      "gif": "gifs/speechless.gif",
+      "gif4x": "gifs@4x/speechless.gif",
+      "spritesheet": "spritesheets/speechless.png",
+      "spritesheet4x": "spritesheets@4x/speechless.png",
+      "framesDir": "frames/speechless",
+      "frameCount": 10,
+      "durationsMs": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": false,
+      "fps": 10.0,
+      "next": "idle",
+      "note": "使用你制作的《无语.gif》，单次播放，半眯眼保持到结尾。",
+      "sourceRef": "source/无语.gif"
+    },
+    "question": {
+      "label": "疑问",
+      "gif": "gifs/question.gif",
+      "gif4x": "gifs@4x/question.gif",
+      "spritesheet": "spritesheets/question.png",
+      "spritesheet4x": "spritesheets@4x/question.png",
+      "framesDir": "frames/question",
+      "frameCount": 5,
+      "durationsMs": [
+        700,
+        700,
+        700,
+        700,
+        700
+      ],
+      "loop": true,
+      "fps": 1.43,
+      "next": null,
+      "note": "使用你制作的《疑问.gif》，问号循环飘动。",
+      "sourceRef": "source/疑问.gif"
+    },
+    "realization": {
+      "label": "恍然大悟",
+      "gif": "gifs/realization.gif",
+      "gif4x": "gifs@4x/realization.gif",
+      "spritesheet": "spritesheets/realization.png",
+      "spritesheet4x": "spritesheets@4x/realization.png",
+      "framesDir": "frames/realization",
+      "frameCount": 11,
+      "durationsMs": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": false,
+      "fps": 10.0,
+      "next": "idle",
+      "note": "使用你制作的《恍然大悟.gif》，单次播放，最后停在灯泡亮起的画面。",
+      "sourceRef": "source/恍然大悟.gif"
+    },
+    "dragLeft": {
+      "label": "向左拖",
+      "gif": "gifs/dragLeft.gif",
+      "gif4x": "gifs@4x/dragLeft.gif",
+      "spritesheet": "spritesheets/dragLeft.png",
+      "spritesheet4x": "spritesheets@4x/dragLeft.png",
+      "framesDir": "frames/dragLeft",
+      "frameCount": 8,
+      "durationsMs": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": true,
+      "fps": 10.0,
+      "next": null,
+      "note": "向左拖动时的循环：身体向右后方拖拽，视线朝左。",
+      "direction": "left",
+      "grabPoint": {
+        "x": 16,
+        "y": 3
+      }
+    },
+    "dragRight": {
+      "label": "向右拖",
+      "gif": "gifs/dragRight.gif",
+      "gif4x": "gifs@4x/dragRight.gif",
+      "spritesheet": "spritesheets/dragRight.png",
+      "spritesheet4x": "spritesheets@4x/dragRight.png",
+      "framesDir": "frames/dragRight",
+      "frameCount": 8,
+      "durationsMs": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": true,
+      "fps": 10.0,
+      "next": null,
+      "note": "向右拖动时的循环：身体向左后方拖拽，视线朝右。",
+      "direction": "right",
+      "grabPoint": {
+        "x": 16,
+        "y": 3
+      }
+    },
+    "dragUp": {
+      "label": "向上拖",
+      "gif": "gifs/dragUp.gif",
+      "gif4x": "gifs@4x/dragUp.gif",
+      "spritesheet": "spritesheets/dragUp.png",
+      "spritesheet4x": "spritesheets@4x/dragUp.png",
+      "framesDir": "frames/dragUp",
+      "frameCount": 8,
+      "durationsMs": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": true,
+      "fps": 10.0,
+      "next": null,
+      "note": "向上拖动时的循环：身体被拉长，视线朝上。",
+      "direction": "up",
+      "grabPoint": {
+        "x": 16,
+        "y": 3
+      }
+    },
+    "dragDown": {
+      "label": "向下拖",
+      "gif": "gifs/dragDown.gif",
+      "gif4x": "gifs@4x/dragDown.gif",
+      "spritesheet": "spritesheets/dragDown.png",
+      "spritesheet4x": "spritesheets@4x/dragDown.png",
+      "framesDir": "frames/dragDown",
+      "frameCount": 8,
+      "durationsMs": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": true,
+      "fps": 10.0,
+      "next": null,
+      "note": "向下拖动时的循环：身体被压扁，视线朝下。",
+      "direction": "down",
+      "grabPoint": {
+        "x": 16,
+        "y": 3
+      }
+    },
+    "shrinkTop": {
+      "label": "贴边缩小 · 上",
+      "gif": "gifs/shrinkTop.gif",
+      "gif4x": "gifs@4x/shrinkTop.gif",
+      "spritesheet": "spritesheets/shrinkTop.png",
+      "spritesheet4x": "spritesheets@4x/shrinkTop.png",
+      "framesDir": "frames/shrinkTop",
+      "frameCount": 10,
+      "durationsMs": [
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      "loop": false,
+      "fps": 12.5,
+      "next": null,
+      "note": "单次缩向上边缘；倒放帧表即可展开。",
+      "direction": "up",
+      "pivot": {
+        "x": 16.0,
+        "y": 0.0
+      },
+      "startScale": 1.0,
+      "endScale": 0.5,
+      "endState": "docked",
+      "restore": "reverse"
+    },
+    "shrinkBottom": {
+      "label": "贴边缩小 · 下",
+      "gif": "gifs/shrinkBottom.gif",
+      "gif4x": "gifs@4x/shrinkBottom.gif",
+      "spritesheet": "spritesheets/shrinkBottom.png",
+      "spritesheet4x": "spritesheets@4x/shrinkBottom.png",
+      "framesDir": "frames/shrinkBottom",
+      "frameCount": 10,
+      "durationsMs": [
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      "loop": false,
+      "fps": 12.5,
+      "next": null,
+      "note": "单次缩向下边缘；倒放帧表即可展开。",
+      "direction": "down",
+      "pivot": {
+        "x": 16.0,
+        "y": 32.0
+      },
+      "startScale": 1.0,
+      "endScale": 0.5,
+      "endState": "docked",
+      "restore": "reverse"
+    },
+    "shrinkLeft": {
+      "label": "贴边缩小 · 左",
+      "gif": "gifs/shrinkLeft.gif",
+      "gif4x": "gifs@4x/shrinkLeft.gif",
+      "spritesheet": "spritesheets/shrinkLeft.png",
+      "spritesheet4x": "spritesheets@4x/shrinkLeft.png",
+      "framesDir": "frames/shrinkLeft",
+      "frameCount": 10,
+      "durationsMs": [
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      "loop": false,
+      "fps": 12.5,
+      "next": null,
+      "note": "单次缩向左边缘；倒放帧表即可展开。",
+      "direction": "left",
+      "pivot": {
+        "x": 0.0,
+        "y": 16.0
+      },
+      "startScale": 1.0,
+      "endScale": 0.5,
+      "endState": "docked",
+      "restore": "reverse"
+    },
+    "shrinkRight": {
+      "label": "贴边缩小 · 右",
+      "gif": "gifs/shrinkRight.gif",
+      "gif4x": "gifs@4x/shrinkRight.gif",
+      "spritesheet": "spritesheets/shrinkRight.png",
+      "spritesheet4x": "spritesheets@4x/shrinkRight.png",
+      "framesDir": "frames/shrinkRight",
+      "frameCount": 10,
+      "durationsMs": [
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80
+      ],
+      "loop": false,
+      "fps": 12.5,
+      "next": null,
+      "note": "单次缩向右边缘；倒放帧表即可展开。",
+      "direction": "right",
+      "pivot": {
+        "x": 32.0,
+        "y": 16.0
+      },
+      "startScale": 1.0,
+      "endScale": 0.5,
+      "endState": "docked",
+      "restore": "reverse"
+    },
+    "surprised": {
+      "label": "惊叹",
+      "gif": "gifs/surprised.gif",
+      "gif4x": "gifs@4x/surprised.gif",
+      "spritesheet": "spritesheets/surprised.png",
+      "spritesheet4x": "spritesheets@4x/surprised.png",
+      "framesDir": "frames/surprised",
+      "frameCount": 9,
+      "durationsMs": [
+        80,
+        80,
+        110,
+        110,
+        110,
+        90,
+        90,
+        80,
+        210
+      ],
+      "loop": false,
+      "fps": 9.38,
+      "next": "idle",
+      "note": "单次播放；最后一帧回到中性表情。"
+    },
+    "happy": {
+      "label": "开心",
+      "gif": "gifs/happy.gif",
+      "gif4x": "gifs@4x/happy.gif",
+      "spritesheet": "spritesheets/happy.png",
+      "spritesheet4x": "spritesheets@4x/happy.png",
+      "framesDir": "frames/happy",
+      "frameCount": 12,
+      "durationsMs": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "loop": true,
+      "fps": 10.0,
+      "next": null,
+      "note": "开心时循环；可随时切回待机。"
+    },
+    "frustrated": {
+      "label": "懊恼",
+      "gif": "gifs/frustrated.gif",
+      "gif4x": "gifs@4x/frustrated.gif",
+      "spritesheet": "spritesheets/frustrated.png",
+      "spritesheet4x": "spritesheets@4x/frustrated.png",
+      "framesDir": "frames/frustrated",
+      "frameCount": 10,
+      "durationsMs": [
+        80,
+        60,
+        80,
+        60,
+        80,
+        60,
+        80,
+        60,
+        80,
+        60
+      ],
+      "loop": true,
+      "fps": 14.29,
+      "next": null,
+      "note": "懊恼时循环；快速抖动并冒蒸汽。"
+    }
+  }
+}
