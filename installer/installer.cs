@@ -22,7 +22,7 @@ static class Program
     const string APP_NAME = "掌上系统";
     const string PAYLOAD = "payload.zip";
     //: 版本号（改版本就改这里；和 app/manager.py 的 APP_VERSION 保持一致）
-    const string APP_VERSION = "0.1.0";
+    const string APP_VERSION = "0.2.0";
     const string UNINSTALL_KEY =
         "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\掌上系统";
 

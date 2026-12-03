@@ -6027,7 +6027,18 @@ class SystemPage:
 
     def claim_achv(self, ach):
         ok, msg = self.data.claim_achievement(ach["id"])
-        self.app.toast(msg)
+        if not ok:
+            self.app.toast(msg)
+            self.show("achv")
+            return
+        saved = self.data.achievement_by_id(ach["id"]) or {}
+        detail = self.data._grant_summary(saved.get("granted") or {})
+        label = "达成成就「%s」" % saved.get("name", ach.get("name", ""))
+        # 拿到奖励就和小白播报任务一样冒个气泡（自动奖励/手填奖励都播）
+        if detail:
+            self.app.pet_say(label, detail, hold=4800)
+        self.app.toast(msg, sub=detail)
+        self.app.pet_event("happy")
         self.show("achv")
 
     # ------------------------------------------------------------ 便条
