@@ -9,6 +9,18 @@
 - 英文界面（分支 `feature/i18n-en`）
 - macOS 版本（分支 `feature/macos`）
 
+## [0.2.0] - 2026-12-04
+
+### 新增
+- **达成成就时小白也会冒气泡播报奖励**（和任务一致）：无论奖励是手填的还是「自动分配奖励」摇出来的，
+  都会显示「达成成就『XXX』」+ 这次实际拿到的货币 / 属性经验 / 物品；
+  `SystemPage.claim_achv()` 读 `achievement["granted"]`，用 `SystemData._grant_summary()` 拼文本，
+  气泡 4.8 秒后自动消失，同时弹 toast、小白演「开心」。
+
+### 说明
+- 本版只在 `dev` 上开发，冒烟测试通过后合入 `main`；改动前的 0.1.0 保留在 tag `v0.1.0`
+  与分支 `release/0.1` 上，随时可以对比或回退。
+
 ## [0.1.0] - 2026-12-03
 
 第一个可以发给别人的正式版。
@@ -34,4 +46,5 @@
 - 静默安装参数：`/S /DIR=… /NORUN /NOSHORTCUT`
 
 [未发布]: https://example.com/compare
+[0.2.0]: https://example.com/releases/tag/v0.2.0
 [0.1.0]: https://example.com/releases/tag/v0.1.0
