@@ -9,6 +9,19 @@
 - 英文界面（分支 `feature/i18n-en`）
 - macOS 版本（分支 `feature/macos`）
 
+## [0.3.1] - 2026-12-05
+
+### 修复
+- **关闭掌上系统后桌面没跟着还原**：`exit_focus()` / `quit()` 现在**无条件**把桌面图标打开。
+  以前只在"记录里写着图标是我们藏的"时才还原，而 `_icons_prev` 只在启动那一刻图标可见时才为真——
+  如果上一次异常退出把图标留成隐藏，这次启动就记成"用户自己关的"，之后进退整理都不会还原，
+  桌面就一直空着。现在「还原桌面 / 退出」一定把桌面还回来（任务栏同样无条件恢复）。
+
+### 文档
+- README 新增「我在仓库里开发时，从哪打开」：开发版用仓库根目录的 **`启动开发版.bat`**
+  （桌面那个「掌上系统」快捷方式指向的也是它），发布版用 `dist\掌上系统\启动.exe`，两份 `data\` 互相独立。
+- 新增 `启动开发版.bat`：优先用 `runtime\` 里的内置 Python，没有就用系统 `pythonw`。
+
 ## [0.3.0] - 2026-12-05
 
 ### 变更
@@ -75,6 +88,7 @@
 - 静默安装参数：`/S /DIR=… /NORUN /NOSHORTCUT`
 
 [未发布]: https://example.com/compare
+[0.3.1]: https://example.com/releases/tag/v0.3.1
 [0.3.0]: https://example.com/releases/tag/v0.3.0
 [0.2.1]: https://example.com/releases/tag/v0.2.1
 [0.2.0]: https://example.com/releases/tag/v0.2.0

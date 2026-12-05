@@ -23,7 +23,7 @@ from .theme import Theme
 from .widgets import Tip, wrap
 
 APP_NAME = "掌上系统"
-APP_VERSION = "0.3.0"
+APP_VERSION = "0.3.1"
 AUTOSTART_NAME = "DesktopPartitionManager"
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
@@ -257,9 +257,15 @@ class Manager:
         self._desktop_add_restored = False
         self.store.data.setdefault("focus", {})["on"] = False
         self.store.data["icons_hidden"] = False
-        # 最要紧的：把桌面图标还回来（这一下几十毫秒）
-        if self._icons_prev or self._icons_hidden:
+        # 最要紧的：把桌面图标还回来。
+        # 这里**无条件**打开：`_icons_prev` 只有在"启动时图标是显示着的"才为真，
+        # 如果上次异常退出把图标留成了隐藏，本进程一启动就记成 False，
+        # 退出时反而不敢还原（就是"关了掌上系统桌面没跟着回来"）。
+        # "还原桌面"本来就该把桌面还回去，所以不再用它做判断。
+        try:
             winapi.set_desktop_icons(True)
+        except Exception:
+            pass
         self._icons_hidden = False
         self.store.save()
         # 接着收面板、收悬浮球，让画面立刻有反应
@@ -956,11 +962,11 @@ class Manager:
         except Exception:
             pass
         try:
-            if self._icons_hidden or self.store.data.get("icons_hidden"):
-                # 记录里写着"图标是我们藏的"，退出时无论如何都打开，
-                # 不然用户下次开机看到的就是一片空桌面
-                winapi.set_desktop_icons(True)
-                self.store.data["icons_hidden"] = False
+            # 退出时一律还桌面：不管自己记没记住，用户在整理模式下关程序
+            # 期望看到的就是正常桌面（以前只看 _icons_hidden，状态一乱就不还原）
+            winapi.set_desktop_icons(True)
+            self.store.data["icons_hidden"] = False
+            self._icons_hidden = False
             if self.store.data.get("taskbar_changed"):
                 winapi.set_taskbar_autohide(False)
                 self.store.data["taskbar_changed"] = False

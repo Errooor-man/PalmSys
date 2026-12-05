@@ -3,12 +3,19 @@
 ## 一分钟上手
 
 ```bat
-:: 开发时直接从仓库根目录跑（需要 Python 3.10+，带 tkinter）
+:: 最省事：双击仓库根目录的 启动开发版.bat
+:: （有 runtime\ 用内置 Python，没有就用系统 pythonw；数据写在仓库根目录的 data\）
+
+:: 等价的命令行：
 pythonw run.pyw
 
 :: 或者用脚本
 scripts\run_dev.bat
 ```
+
+> 仓库根目录不再放 `启动.exe`：它是打包用的启动器（源码/产物在 `launcher\`），
+> 只认"自己所在目录"里的 `run.pyw`，直接放在仓库根目录反而找不到运行时的正确组合。
+> 开发时用 `启动开发版.bat`；要测发布版就 `build_release.ps1` 之后跑 `dist\掌上系统\启动.exe`。
 
 打包发布：
 
