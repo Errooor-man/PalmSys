@@ -44,7 +44,10 @@ if (-not $NoRuntime) {
     $rt = Join-Path $root "runtime"
     if (Test-Path $rt) {
         Write-Host "== 拷贝内置运行时（约 50 MB，稍等）==" -ForegroundColor Cyan
-        Copy-Item $rt $app -Recurse
+        # 用 robocopy 排掉运行源码时产生的 __pycache__ / *.pyc，别把垃圾带进发布包
+        robocopy $rt (Join-Path $app "runtime") /E /XD "__pycache__" /XF "*.pyc" `
+            /NFL /NDL /NJH /NJS /NP | Out-Null
+        if ($LASTEXITCODE -ge 8) { throw "拷贝 runtime 失败（robocopy $LASTEXITCODE）" }
     } else {
         Write-Warning "没有找到 runtime\，发布包需要用户自己装 Python。"
     }
