@@ -1906,8 +1906,11 @@ class SystemData:
         ach["claimed_at"] = _now()
         granted = self._grant(self.achievement_reward(ach), count=False)
         ach["granted"] = granted
-        self.log("达成成就「%s」" % ach["name"])
-        self.log_history("达成成就「%s」" % ach["name"])
+        # 记录里带上这次实际拿到的奖励（以前只写"达成成就「XX」"，回看不到给了什么）
+        detail = self._grant_summary(granted)
+        tail = ("：" + detail) if detail else ""
+        self.log("达成成就「%s」%s" % (ach["name"], tail))
+        self.log_history("达成成就「%s」%s" % (ach["name"], tail))
         self.save()
         return True, "成就达成：「%s」" % ach["name"]
 
