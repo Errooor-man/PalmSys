@@ -9,6 +9,20 @@
 - 英文界面（分支 `feature/i18n-en`）
 - macOS 版本（分支 `feature/macos`）
 
+## [0.3.2] - 2026-12-05
+
+### 修复
+- **`启动开发版.bat` 乱码报错**：批处理被 cmd 按 GBK 解析，而文件是 UTF-8，中文全成了乱码、命令也拼不出来。
+  现在脚本按 **GBK** 保存（`chcp 936`），双击就能正常启动。
+- **惩罚记录在没扣动时看起来像没生效**：经验已经是 0 时，记录会写
+  `任务「XX」失败了：经验已经到底，这次没扣动`，而不是只留一句"失败了"。
+
+### 变更
+- **删掉成就卡片的悬停奖励气泡**：奖励信息改成和任务一致——直接写在记录里
+  （`达成成就「XXX」：+7 金币、学识+2 经验`），卡片上也保留「已获奖励：…」文字。
+- **`启动开发版.bat` 加入 `.gitignore`**：这是开发者自用的入口，不跟着仓库上 GitHub
+  （克隆仓库后想跑开发版就 `pythonw run.pyw`）。
+
 ## [0.3.1] - 2026-12-05
 
 ### 修复
@@ -88,6 +102,7 @@
 - 静默安装参数：`/S /DIR=… /NORUN /NOSHORTCUT`
 
 [未发布]: https://example.com/compare
+[0.3.2]: https://example.com/releases/tag/v0.3.2
 [0.3.1]: https://example.com/releases/tag/v0.3.1
 [0.3.0]: https://example.com/releases/tag/v0.3.0
 [0.2.1]: https://example.com/releases/tag/v0.2.1

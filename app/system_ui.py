@@ -3621,89 +3621,6 @@ class SettleDialog:
             page._settle_panel = None
 
 
-class HoverBubble:
-    """跟随指针的小气泡（悬停成就卡片看奖励用）。
-
-    不复用 `Tip`：那个被悬浮球的悬停逻辑管着，指针不在球上就会被自动收掉。
-    """
-
-    def __init__(self, page):
-        self.page = page
-        self.t = page.t
-        self.win = None
-        self.cv = None
-        self._img = None
-        self._job = None
-
-    def _ensure(self):
-        t = self.t
-        if self.win is not None:
-            return
-        self.win = tk.Toplevel(self.page.win)
-        self.win.overrideredirect(True)
-        self.win.attributes("-topmost", True)
-        self.win.configure(bg=t.key)
-        self.win.attributes("-transparentcolor", t.key)
-        self.cv = tk.Canvas(self.win, bg=t.key, highlightthickness=0, bd=0)
-        self.cv.pack()
-
-    def show(self, main: str, sub: str, x: int, y: int) -> None:
-        t = self.t
-        try:
-            self._ensure()
-            f_main = (t.font_family, -t.S(11), "bold")
-            f_sub = (t.font_family, -t.S(10))
-            fm = tkfont.Font(font=f_main)
-            fs = tkfont.Font(font=f_sub)
-            wrap = t.S(360)
-            main_txt = self.page.app.wrap_label(fm, main, wrap, 2) if main else ""
-            sub_txt = self.page.app.wrap_label(fs, sub, wrap, 3) if sub else ""
-            pad = t.S(12)
-            text_w = fm.measure(main_txt)
-            if sub_txt:
-                text_w = max(text_w, fs.measure(sub_txt))
-            w = int(min(wrap, max(t.S(60), text_w)) + pad * 2)
-            h = t.S(16) + fm.metrics("linespace") * (main_txt.count("\n") + 1)
-            if sub_txt:
-                h += t.S(4) + fs.metrics("linespace") * (sub_txt.count("\n") + 1)
-            self._img = self.page.app.skin.flat_panel(
-                w, h, "#ffffff", t.S(12), border="#e2e4ea")
-            self.cv.configure(width=w, height=h)
-            self.cv.delete("all")
-            self.cv.create_image(0, 0, image=self._img, anchor="nw")
-            y0 = t.S(8)
-            if main_txt:
-                self.cv.create_text(pad, y0, text=main_txt, anchor="nw",
-                                    font=f_main, fill=t.text, justify="left")
-                y0 += fm.metrics("linespace") * (main_txt.count("\n") + 1) + t.S(4)
-            if sub_txt:
-                self.cv.create_text(pad, y0, text=sub_txt, anchor="nw",
-                                    font=f_sub, fill=t.text_dim, justify="left")
-            left, top, right, bottom = work_area()
-            x = max(left + t.S(4), min(x, right - w - t.S(4)))
-            y = max(top + t.S(4), min(y, bottom - h - t.S(4)))
-            self.win.geometry("%dx%d+%d+%d" % (w, h, int(x), int(y)))
-            self.win.deiconify()
-            self.win.lift()
-        except Exception:
-            pass
-
-    def hide(self) -> None:
-        if self.win is not None:
-            try:
-                self.win.withdraw()
-            except Exception:
-                pass
-
-    def destroy(self) -> None:
-        if self.win is not None:
-            try:
-                self.win.destroy()
-            except Exception:
-                pass
-            self.win = None
-
-
 class LevelTip:
     """悬停属性时浮出的小卡片：升级进度条（不占版面，颜色跟层级走）。"""
 
@@ -4187,15 +4104,6 @@ class SystemPage:
         self.close_section_panel()
         self.close_shop_panel()
         self.close_settlements()
-        self._stop_achv_hover()
-        self._achv_hover_items = None
-        bubble = getattr(self, "_hover_tip", None)
-        if bubble is not None:
-            try:
-                bubble.destroy()
-            except Exception:
-                pass
-            self._hover_tip = None
         job, self._page_drop_job = getattr(self, "_page_drop_job", None), None
         if job is not None:
             try:
@@ -4348,9 +4256,6 @@ class SystemPage:
     # ------------------------------------------------------------ 切换
     def show(self, tab: str):
         self.tab = tab
-        # 切页时先把成就卡的悬停轮询停掉（_tab_achv 会重新开）
-        self._stop_achv_hover()
-        self._achv_hover_items = None
         panel = getattr(self, "_settle_panel", None)
         if panel is not None:
             try:
@@ -6078,7 +5983,6 @@ class SystemPage:
                     else "还没有达成的成就，继续加油"))
             self._label(scroll.inner, tip, 11, DIM, bg=BG).pack(pady=t.S(20))
         cards, ids = [], []
-        hover_items = []
         for ach in shown:
             rows = self.data.achievement_progress(ach)
             met = self.data.achievement_met(ach)
@@ -6132,12 +6036,6 @@ class SystemPage:
                 self._label(card, "奖励：" + reward_text, 9, TEXT_DIM).pack(
                     anchor="w", padx=t.S(14))
 
-            # 鼠标停在成就卡片上：冒一个小气泡，把奖励写全（已达成显示实际所得）
-            tip_main = "成就「%s」" % ach.get("name", "")
-            tip_sub = ("已获得：" + granted_text) if granted_text else \
-                      ("达成可得：" + reward_text)
-            hover_items.append((card, tip_main, tip_sub))
-
             body = tk.Frame(card, bg=CARD)
             body.pack(fill="x", padx=t.S(14), pady=(t.S(4), t.S(10)))
             if not rows:
@@ -6154,67 +6052,6 @@ class SystemPage:
         if current == "all":       # 筛选状态下不排序，免得跨分类乱跳
             self._enable_reorder(cards, ids, "achievements", "achv")
         scroll.bind_wheel(scroll.inner)
-        # 悬停气泡：定时看指针压在哪张成就卡上（比 Enter/Leave 稳，滚动/子控件都不影响）
-        self._achv_hover_items = hover_items
-        self._achv_hover_cur = None
-        self._start_achv_hover()
-
-    def _start_achv_hover(self) -> None:
-        job, self._achv_hover_job = getattr(self, "_achv_hover_job", None), None
-        if job is not None:
-            try:
-                self.win.after_cancel(job)
-            except Exception:
-                pass
-        self._achv_hover_job = self.win.after(200, self._achv_hover_tick)
-
-    def _stop_achv_hover(self) -> None:
-        job, self._achv_hover_job = getattr(self, "_achv_hover_job", None), None
-        if job is not None:
-            try:
-                self.win.after_cancel(job)
-            except Exception:
-                pass
-        bubble = getattr(self, "_hover_tip", None)
-        if bubble is not None:
-            bubble.hide()
-
-    def _achv_hover_tick(self) -> None:
-        self._achv_hover_job = None
-        items = getattr(self, "_achv_hover_items", None)
-        if not items:
-            return
-        try:
-            px = self.win.winfo_pointerx()
-            py = self.win.winfo_pointery()
-        except Exception:
-            return
-        hit = None
-        for card, main, sub in items:
-            try:
-                x0, y0 = card.winfo_rootx(), card.winfo_rooty()
-                if (x0 <= px <= x0 + card.winfo_width()
-                        and y0 <= py <= y0 + card.winfo_height()):
-                    hit = (card, main, sub)
-                    break
-            except Exception:
-                continue
-        bubble = self._hover_bubble()
-        if hit is None:
-            self._achv_hover_cur = None
-            bubble.hide()
-        else:
-            self._achv_hover_cur = hit[0]
-            bubble.show(hit[1], hit[2], px + self.t.S(14), py + self.t.S(10))
-        if getattr(self, "_achv_hover_items", None):
-            self._achv_hover_job = self.win.after(200, self._achv_hover_tick)
-
-    def _hover_bubble(self) -> "HoverBubble":
-        bubble = getattr(self, "_hover_tip", None)
-        if bubble is None or bubble.win is None:
-            bubble = HoverBubble(self)
-            self._hover_tip = bubble
-        return bubble
 
     def set_achv_filter(self, key: str):
         self.achv_filter = key

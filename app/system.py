@@ -1355,7 +1355,7 @@ class SystemData:
         applied = self._apply_penalty(t)
         t["done"] = True
         t["failed"] = True
-        detail = self._penalty_summary(applied)
+        detail = self._penalty_text(t, applied)
         tail = ("：" + detail) if detail else ""
         self.log("任务「%s」失败了%s" % (t["name"], tail), task=tid)
         self.log_history("任务「%s」失败了%s" % (t["name"], tail), task=tid)
@@ -1417,6 +1417,20 @@ class SystemData:
             currency = self.data.get("system", {}).get("currency", "币")
             parts.insert(0, "%+d %s" % (wallet, currency))
         return "、".join(parts)
+
+    def _penalty_text(self, task: dict, applied: dict) -> str:
+        """惩罚的一行说明；经验已经到底没扣动时给一句提示，别让记录看起来像没生效。"""
+        detail = self._penalty_summary(applied)
+        if detail:
+            return detail
+        nominal = (task.get("penalty") or {}).get("attrs") or {}
+        try:
+            wanted = any(int(v or 0) for v in nominal.values())
+        except Exception:
+            wanted = False
+        if wanted or task.get("auto_level"):
+            return "经验已经到底，这次没扣动"
+        return ""
 
     # ------------------------------------------------------------ 最近结算
     def settlements(self, n: int = 10) -> list:
@@ -1505,7 +1519,7 @@ class SystemData:
         task["done"] = True
         task["failed"] = True
         applied = self._apply_penalty(task)
-        detail = self._penalty_summary(applied)
+        detail = self._penalty_text(task, applied)
         self.log("任务「%s」改记为未完成%s"
                  % (task.get("name", ""), ("：" + detail) if detail else ""),
                  task=task["id"])
@@ -1551,7 +1565,7 @@ class SystemData:
                 guard += 1
                 if not t.get("done"):
                     applied = self._apply_penalty(t)
-                    detail = self._penalty_summary(applied)
+                    detail = self._penalty_text(t, applied)
                     tail = ("：" + detail) if detail else ""
                     # 每一轮没完成都单独写进「记录」（带上是哪一天），
                     # 概览的「最近完成」只显示真正完成的，不会因此刷屏
@@ -1592,7 +1606,7 @@ class SystemData:
                 continue
             if not t.get("done"):
                 applied = self._apply_penalty(t)
-                detail = self._penalty_summary(applied)
+                detail = self._penalty_text(t, applied)
                 tail = ("：" + detail) if detail else ""
                 self.log("限时任务「%s」已过期%s" % (t["name"], tail))
                 self.log_history("限时任务「%s」过期未完成，已扣%s"
