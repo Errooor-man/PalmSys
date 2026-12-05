@@ -1261,6 +1261,7 @@ class SystemData:
             # 每次发放都记一笔，撤销时可以一直退到 0 次
             t.setdefault("grants", []).append(record)
             t["last_grant"] = record
+            self._add_settlement(t, "done", granted=record, log_id=lid)
             self.save()
             return True
         t["progress"] = int(t.get("progress", 0)) + 1
@@ -1278,6 +1279,7 @@ class SystemData:
                                "attrs": granted["attrs"],
                                "items": granted.get("items") or [],
                                "log_id": lid}
+            self._add_settlement(t, "done", granted=t["last_grant"], log_id=lid)
             self.save()
             return True
         self.save()
@@ -1346,38 +1348,174 @@ class SystemData:
         return False
 
     def give_up(self, tid: str) -> str:
-        """主动放弃/判定失败：按 penalty 扣属性经验。"""
+        """主动放弃/判定失败：按 penalty 扣属性经验（记录里写明扣了什么）。"""
         t = self.task_by_id(tid)
         if not t or t["done"]:
             return ""
-        self._apply_penalty(t)
+        applied = self._apply_penalty(t)
         t["done"] = True
         t["failed"] = True
-        self.log("任务「%s」失败了" % t["name"], task=tid)
+        detail = self._penalty_summary(applied)
+        tail = ("：" + detail) if detail else ""
+        self.log("任务「%s」失败了%s" % (t["name"], tail), task=tid)
+        self.log_history("任务「%s」失败了%s" % (t["name"], tail), task=tid)
+        self._add_settlement(t, "failed", penalty=applied)
         self.save()
-        return "任务失败，属性经验已扣除"
+        return "任务失败" + ("，已扣：" + detail if detail else "")
 
-    def _apply_penalty(self, task: dict) -> None:
+    def _attr_exp(self, name: str) -> int:
+        a = self.attr_by_name(name)
+        return int(a.get("exp", 0)) if a else 0
+
+    def _apply_penalty(self, task: dict) -> dict:
+        """扣一次惩罚，返回**实际扣掉**的东西（经验有下限 0，所以记实际变化）。"""
         # 开了自动分配奖励：失败按等级里的「失败区间」随机扣
         if self.auto_reward_on("task") and task.get("auto_level"):
             rolled = self.roll_auto_reward(task["auto_level"], fail=True,
                                            only=task.get("auto_attrs"))
-            if rolled.get("wallet"):
-                self._add_wallet(rolled["wallet"])
+            applied = {"wallet": 0, "attrs": {}}
+            want = int(rolled.get("wallet", 0) or 0)
+            if want:
+                applied["wallet"] = self._add_wallet(want)
             for name, delta in (rolled.get("attrs") or {}).items():
+                before = self._attr_exp(name)
                 self.bump_attribute(name, delta)
-            task["last_penalty"] = {"wallet": rolled.get("wallet", 0),
-                                    "attrs": rolled.get("attrs") or {}}
+                actual = self._attr_exp(name) - before
+                if actual:
+                    applied["attrs"][name] = actual
+            task["last_penalty"] = applied
             self.save()
-            return
+            return applied
+        applied = {"wallet": 0, "attrs": {}}
         for name, delta in (task.get("penalty") or {}).get("attrs", {}).items():
             try:
                 delta = int(delta)
             except Exception:
                 continue
             if delta:
+                before = self._attr_exp(name)
                 self.bump_attribute(name, delta)   # delta 本身是负数
+                actual = self._attr_exp(name) - before
+                if actual:
+                    applied["attrs"][name] = applied["attrs"].get(name, 0) + actual
+        task["last_penalty"] = applied
         self.save()
+        return applied
+
+    def _penalty_summary(self, penalty: dict) -> str:
+        """把一次惩罚写成一行：精神-2 经验、-3 灵石。"""
+        parts = []
+        for name, delta in (penalty or {}).get("attrs", {}).items():
+            try:
+                delta = int(delta)
+            except Exception:
+                continue
+            if delta:
+                parts.append("%s%+d 经验" % (name, delta))
+        wallet = int((penalty or {}).get("wallet", 0) or 0)
+        if wallet:
+            currency = self.data.get("system", {}).get("currency", "币")
+            parts.insert(0, "%+d %s" % (wallet, currency))
+        return "、".join(parts)
+
+    # ------------------------------------------------------------ 最近结算
+    def settlements(self, n: int = 10) -> list:
+        """最近几次任务结算（新的在前）：完成或失败都算。"""
+        rows = [e for e in (self.data.get("settlements") or [])
+                if not e.get("reverted")]
+        return list(reversed(rows))[:max(1, int(n))]
+
+    def _add_settlement(self, task: dict, kind: str, granted: dict | None = None,
+                        penalty: dict | None = None, log_id: str = "") -> dict:
+        entries = self.data.setdefault("settlements", [])
+        entry = {"id": _uid("s"), "task": task.get("id", ""),
+                 "name": task.get("name", ""), "at": _now(), "kind": kind,
+                 "granted": granted or {}, "penalty": penalty or {},
+                 "log_id": log_id, "reverted": False}
+        entries.append(entry)
+        if len(entries) > 60:                 # 留一点历史，不要无限涨
+            del entries[:len(entries) - 60]
+        self.save()
+        return entry
+
+    def _settlement_by_id(self, sid: str):
+        for e in self.data.get("settlements") or []:
+            if e.get("id") == sid:
+                return e
+        return None
+
+    def _revert_penalty(self, penalty: dict) -> None:
+        """把扣过的惩罚还回去（惩罚是负数，取反即可）。"""
+        wallet = int((penalty or {}).get("wallet", 0) or 0)
+        if wallet:
+            self._add_wallet(-wallet)
+        for name, delta in ((penalty or {}).get("attrs") or {}).items():
+            self.bump_attribute(name, -int(delta))
+
+    def resettle(self, sid: str, mode: str) -> str:
+        """改一次最近的结算。
+
+        mode:
+            "undo"   只撤销（奖励退回 / 惩罚还回），任务回到未完成
+            "done"   改成「完成」：先撤回原效果，再按完成发奖励
+            "failed" 改成「未完成」：先撤回原效果，再扣惩罚
+        返回一句给人看的结果，空字符串表示没做成。
+        """
+        entry = self._settlement_by_id(sid)
+        if entry is None or entry.get("reverted"):
+            return ""
+        task = self.task_by_id(entry.get("task", ""))
+        was = entry.get("kind", "done")
+        # 1) 撤掉原来那次的账
+        if was == "done":
+            self._revert_grant(task or {}, entry.get("granted") or {})
+        else:
+            self._revert_penalty(entry.get("penalty") or {})
+
+        if mode == "undo" or task is None:
+            if task is not None:
+                task["done"] = False
+                task.pop("failed", None)
+                if was == "done":
+                    task["completions"] = max(0, int(task.get("completions", 0)) - 1)
+            entry["reverted"] = True
+            self.log("撤销了「%s」的一次结算" % entry.get("name", ""))
+            self.save()
+            return "已撤销：%s" % entry.get("name", "")
+
+        if mode == "done":
+            task["done"] = True
+            task.pop("failed", None)
+            task["progress"] = max(1, int(task.get("target", 1) or 1))
+            task["completions"] = int(task.get("completions", 0)) + 1
+            granted = self._grant(self.task_reward(task))
+            detail = self._grant_summary(granted)
+            lid = self.log("任务「%s」补记为完成%s"
+                           % (task.get("name", ""),
+                              ("：" + detail) if detail else ""), task=task["id"])
+            self.log_history("任务「%s」补记为完成%s"
+                             % (task.get("name", ""),
+                                ("：" + detail) if detail else ""), task=task["id"])
+            entry.update({"kind": "done", "granted": granted, "penalty": {},
+                          "log_id": lid, "reverted": False, "at": _now()})
+            self.save()
+            return "已改为完成：%s" % (detail or "没有奖励")
+
+        # mode == "failed"
+        task["done"] = True
+        task["failed"] = True
+        applied = self._apply_penalty(task)
+        detail = self._penalty_summary(applied)
+        self.log("任务「%s」改记为未完成%s"
+                 % (task.get("name", ""), ("：" + detail) if detail else ""),
+                 task=task["id"])
+        self.log_history("任务「%s」改记为未完成%s"
+                         % (task.get("name", ""), ("：" + detail) if detail else ""),
+                         task=task["id"])
+        entry.update({"kind": "failed", "granted": {}, "penalty": applied,
+                      "reverted": False, "at": _now()})
+        self.save()
+        return "已改为未完成：%s" % (detail or "没有惩罚")
 
     # ------------------------------------------------------------ 每日 / 限时
     def refresh_daily(self) -> int:
@@ -1412,14 +1550,18 @@ class SystemData:
             while now >= due and guard < 30:
                 guard += 1
                 if not t.get("done"):
-                    self._apply_penalty(t)
+                    applied = self._apply_penalty(t)
+                    detail = self._penalty_summary(applied)
+                    tail = ("：" + detail) if detail else ""
                     # 每一轮没完成都单独写进「记录」（带上是哪一天），
                     # 概览的「最近完成」只显示真正完成的，不会因此刷屏
                     day = due.strftime("%m-%d")
-                    self.log("「%s」%s 这一轮没完成，扣经验" % (t["name"], day),
-                             task=t["id"])
-                    self.log_history("「%s」%s 这一轮没完成，扣经验"
-                                     % (t["name"], day), task=t["id"])
+                    self.log("「%s」%s 这一轮没完成，扣%s"
+                             % (t["name"], day, detail or "惩罚"), task=t["id"])
+                    self.log_history("「%s」%s 这一轮没完成，扣%s"
+                                     % (t["name"], day, detail or "惩罚"),
+                                     task=t["id"])
+                    self._add_settlement(t, "failed", penalty=applied)
                 t["progress"] = 0
                 t["done"] = False
                 t.pop("failed", None)
@@ -1449,9 +1591,13 @@ class SystemData:
                 keep.append(t)
                 continue
             if not t.get("done"):
-                self._apply_penalty(t)
-                self.log("限时任务「%s」已过期" % t["name"])
-                self.log_history("限时任务「%s」过期未完成，已扣惩罚" % t["name"])
+                applied = self._apply_penalty(t)
+                detail = self._penalty_summary(applied)
+                tail = ("：" + detail) if detail else ""
+                self.log("限时任务「%s」已过期%s" % (t["name"], tail))
+                self.log_history("限时任务「%s」过期未完成，已扣%s"
+                                 % (t["name"], detail or "惩罚"))
+                self._add_settlement(t, "failed", penalty=applied)
             else:
                 self.log_history("限时任务「%s」已到期，移出任务列表" % t["name"])
             n += 1

@@ -3490,6 +3490,137 @@ class AutoRewardDialog:
             pass
 
 
+class SettleDialog:
+    """最近结算面板：看最近 10 次任务结算，能把它们撤销 / 改成完成 / 改成未完成。"""
+
+    def __init__(self, page):
+        self.page = page
+        self.app = page.app
+        self.t = t = page.t
+        self.data = page.data
+        self._drag = None
+
+        w, h = t.S(620), t.S(560)
+        self.win = tk.Toplevel(self.app.root)
+        self.win.overrideredirect(True)
+        self.win.attributes("-topmost", True)
+        self.win.configure(bg=LINEC)
+        outer = tk.Frame(self.win, bg=CARD)
+        outer.pack(fill="both", expand=True, padx=1, pady=1)
+
+        head = tk.Frame(outer, bg=CARD)
+        head.pack(fill="x", padx=t.S(16), pady=(t.S(12), t.S(2)))
+        title = tk.Label(head, text="最近结算", bg=CARD, fg=TEXT,
+                         font=(t.font_family, -t.S(14), "bold"))
+        title.pack(side="left")
+        close = tk.Label(head, text="✕", bg=CARD, fg=DIM, cursor="hand2",
+                         font=(t.font_family, -t.S(12)))
+        close.pack(side="right")
+        close.bind("<Button-1>", lambda e: self.close())
+        for widget in (head, title):
+            widget.bind("<Button-1>", self._drag_press)
+            widget.bind("<B1-Motion>", self._drag_move)
+
+        tk.Label(outer, text="最近 10 次任务结算。可以撤销（钱和物品退回去、惩罚还回来），"
+                             "也可以改成完成 / 未完成。",
+                 bg=CARD, fg=TEXT_FAINT, font=(t.font_family, -t.S(9)),
+                 justify="left", anchor="w",
+                 wraplength=w - t.S(32)).pack(fill="x", padx=t.S(16))
+
+        self.scroll = ScrollFrame(outer, CARD)
+        self.scroll.pack(fill="both", expand=True, padx=t.S(10),
+                         pady=(t.S(8), t.S(10)))
+
+        self.win.bind("<Escape>", lambda e: self.close())
+        left, top, right, bottom = work_area()
+        x = max(left + t.S(6), min(page.win.winfo_rootx() + t.S(80),
+                                   right - w - t.S(6)))
+        y = max(top + t.S(6), min(page.win.winfo_rooty() + t.S(110),
+                                  bottom - h - t.S(6)))
+        self.win.geometry("%dx%d+%d+%d" % (w, h, x, y))
+        self.refresh()
+        self.win.deiconify()
+        self.win.lift()
+
+    def _drag_press(self, event):
+        self._drag = (event.x_root - self.win.winfo_x(),
+                      event.y_root - self.win.winfo_y())
+
+    def _drag_move(self, event):
+        if not self._drag:
+            return
+        self.win.geometry("+%d+%d" % (event.x_root - self._drag[0],
+                                      event.y_root - self._drag[1]))
+
+    def refresh(self):
+        t = self.t
+        for child in self.scroll.inner.winfo_children():
+            child.destroy()
+        rows = self.data.settlements(10)
+        if not rows:
+            tk.Label(self.scroll.inner, text="最近还没有结算过的任务",
+                     bg=CARD, fg=DIM, font=(t.font_family, -t.S(11))).pack(
+                pady=t.S(24))
+            return
+        for entry in rows:
+            done = entry.get("kind") == "done"
+            box = tk.Frame(self.scroll.inner, bg=CARD_SOFT)
+            box.pack(fill="x", pady=t.S(3))
+            line = tk.Frame(box, bg=CARD_SOFT)
+            line.pack(fill="x", padx=t.S(10), pady=(t.S(6), t.S(2)))
+            badge = "完成" if done else "未完成"
+            tk.Label(line, text=badge, bg=NAV if done else SOFT2,
+                     fg=ACCENT if done else "#b07a2a",
+                     font=(t.font_family, -t.S(9), "bold"),
+                     padx=t.S(6)).pack(side="left")
+            tk.Label(line, text=entry.get("name", ""), bg=CARD_SOFT, fg=TEXT,
+                     font=(t.font_family, -t.S(11), "bold")).pack(
+                side="left", padx=t.S(8))
+            stamp = (entry.get("at") or "")[5:16]
+            tk.Label(line, text=stamp, bg=CARD_SOFT, fg=TEXT_FAINT,
+                     font=(t.font_family, -t.S(9))).pack(side="right")
+
+            detail = (self.data._grant_summary(entry.get("granted") or {})
+                      if done else
+                      self.data._penalty_summary(entry.get("penalty") or {}))
+            tk.Label(box, text=("获得：" if done else "扣了：") + (detail or "—"),
+                     bg=CARD_SOFT, fg=OKC if done else "#b07a2a",
+                     font=(t.font_family, -t.S(10)), anchor="w",
+                     justify="left").pack(fill="x", padx=t.S(10))
+
+            ops = tk.Frame(box, bg=CARD_SOFT)
+            ops.pack(fill="x", padx=t.S(10), pady=(t.S(2), t.S(6)))
+            for label, mode in (("撤销", "undo"),
+                                ("改为完成" if not done else "改为未完成",
+                                 "done" if not done else "failed")):
+                tk.Button(ops, text=label, bd=0, relief="flat", bg=CARD,
+                          fg=TEXT_MID, activebackground=NAV,
+                          activeforeground=ACCENT, cursor="hand2",
+                          highlightthickness=0, takefocus=0,
+                          font=(t.font_family, -t.S(9), "bold"),
+                          padx=t.S(10), pady=t.S(2),
+                          command=lambda s=entry.get("id", ""), m=mode:
+                          self._act(s, m)).pack(side="right", padx=t.S(4))
+
+    def _act(self, sid: str, mode: str):
+        msg = self.data.resettle(sid, mode)
+        if not msg:
+            self.app.toast("这条记录已经动过了")
+            return
+        self.app.toast(msg)
+        self.page.show("tasks")
+        self.refresh()
+
+    def close(self):
+        try:
+            self.win.destroy()
+        except Exception:
+            pass
+        page = self.page
+        if getattr(page, "_settle_panel", None) is self:
+            page._settle_panel = None
+
+
 class HoverBubble:
     """跟随指针的小气泡（悬停成就卡片看奖励用）。
 
@@ -4055,6 +4186,7 @@ class SystemPage:
         self._save_geometry()
         self.close_section_panel()
         self.close_shop_panel()
+        self.close_settlements()
         self._stop_achv_hover()
         self._achv_hover_items = None
         bubble = getattr(self, "_hover_tip", None)
@@ -4219,6 +4351,12 @@ class SystemPage:
         # 切页时先把成就卡的悬停轮询停掉（_tab_achv 会重新开）
         self._stop_achv_hover()
         self._achv_hover_items = None
+        panel = getattr(self, "_settle_panel", None)
+        if panel is not None:
+            try:
+                panel.refresh()
+            except Exception:
+                self._settle_panel = None
         if getattr(self, "level_tip", None) is not None:
             self.level_tip.hide()
         self._close_filter_panel()
@@ -4532,12 +4670,37 @@ class SystemPage:
             self.show(self.tab)
 
     # ------------------------------------------------------------ 任务
+    def open_settlements(self):
+        """任务页「最近结算」：看最近 10 次结算，可撤销 / 改成完成或未完成。"""
+        panel = getattr(self, "_settle_panel", None)
+        if panel is not None:
+            try:
+                panel.win.lift()
+                panel.refresh()
+                return
+            except Exception:
+                self._settle_panel = None
+        try:
+            self._settle_panel = SettleDialog(self)
+        except Exception:
+            self._settle_panel = None
+
+    def close_settlements(self):
+        panel, self._settle_panel = getattr(self, "_settle_panel", None), None
+        if panel is not None:
+            try:
+                panel.close()
+            except Exception:
+                pass
+
     def _tab_tasks(self):
         t = self.t
         bar = tk.Frame(self.content, bg=BG)
         bar.pack(fill="x", pady=(0, t.S(8)))
         self._label(bar, "任务", 13, FG, True, bg=BG).pack(side="left")
         self._gate(bar, "＋ 新任务", "add_task", self.add_task).pack(side="right")
+        self._button(bar, "最近结算", self.open_settlements, "ghost").pack(
+            side="right", padx=t.S(6))
 
         # 上方分类：全部 / 每日 / 限时 / 特殊 / 无尽
         kinds = (("all", "全部"), ("daily", "每日"), ("timed", "限时"),
@@ -6053,75 +6216,6 @@ class SystemPage:
             self._hover_tip = bubble
         return bubble
 
-    def _bind_tip(self, widget, main: str, sub: str = "") -> None:
-        """给一个卡片（连同里面所有控件）挂"悬停气泡"。
-
-        鼠标移进卡片就显示，移出后等 160ms 再收（这样在卡片内部各个控件之间移动
-        不会闪来闪去）；气泡用 `HoverBubble`，位置跟着指针。
-        """
-        state = {"hide": None, "shown": False}
-
-        def _inside(w) -> bool:
-            """指针还在这个卡片里吗（气泡弹出时可能把 hover 抢走，用它来判断）。"""
-            try:
-                px, py = self.win.winfo_pointerx(), self.win.winfo_pointery()
-                x0, y0 = w.winfo_rootx(), w.winfo_rooty()
-                return (x0 <= px <= x0 + w.winfo_width()
-                        and y0 <= py <= y0 + w.winfo_height())
-            except Exception:
-                return False
-
-        def _show(_event=None):
-            job = state["hide"]
-            if job is not None:
-                try:
-                    self.win.after_cancel(job)
-                except Exception:
-                    pass
-                state["hide"] = None
-            if state["shown"]:
-                return
-            state["shown"] = True
-            try:
-                x = self.win.winfo_pointerx() + self.t.S(14)
-                y = self.win.winfo_pointery() + self.t.S(10)
-                self._hover_bubble().show(main, sub, x, y)
-            except Exception:
-                pass
-
-        def _leave(_event=None):
-            job = state["hide"]
-            if job is not None:
-                try:
-                    self.win.after_cancel(job)
-                except Exception:
-                    pass
-
-            def _hide():
-                state["hide"] = None
-                # 指针其实还在卡片里（气泡顶在光标旁边导致的假 Leave）：继续显示
-                if _inside(widget):
-                    state["hide"] = self.win.after(220, _hide)
-                    return
-                state["shown"] = False
-                try:
-                    self._hover_bubble().hide()
-                except Exception:
-                    pass
-
-            state["hide"] = self.win.after(160, _hide)
-
-        def _walk(w):
-            try:
-                w.bind("<Enter>", _show, add="+")
-                w.bind("<Leave>", _leave, add="+")
-            except Exception:
-                pass
-            for child in w.winfo_children():
-                _walk(child)
-
-        _walk(widget)
-
     def set_achv_filter(self, key: str):
         self.achv_filter = key
         self.show("achv")
@@ -7270,8 +7364,6 @@ class SystemPage:
             lbl = self._label(inner, text, 11, TEXT_MID, bg=CARD,
                               justify="left", anchor="w", wraplength=wrap)
             lbl.pack(side="left", fill="x", expand=True, padx=t.S(10))
-            # 悬浮也能看全（窗口窄的时候尤其实用）
-            self._bind_tip(lbl, text)
         scroll.bind_wheel(scroll.inner)
 
     def del_history(self, entry):
