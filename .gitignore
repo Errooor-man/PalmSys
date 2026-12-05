@@ -29,6 +29,3 @@ __pycache__/
 Thumbs.db
 desktop.ini
 
-# 开发者自用的启动脚本（只在本机，不进仓库）
-/启动开发版.bat
-/启动开发版.*

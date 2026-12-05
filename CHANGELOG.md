@@ -9,6 +9,20 @@
 - 英文界面（分支 `feature/i18n-en`）
 - macOS 版本（分支 `feature/macos`）
 
+## [0.3.3] - 2026-12-05
+
+### 新增
+- 仓库根目录提供**两个启动入口**，代码与 `data\` 共用，只有启动方式不同：
+  - `启动.bat` —— 给**单纯使用**的人：静默启动（优先 `runtime\pythonw.exe`，其次系统 `pythonw`），不弹控制台；
+  - `启动开发版.bat` —— 给**想改代码**的人：用 `python.exe` 启动并**保留控制台**，
+    报错 / `print` / 退出码都能看到，退出后停住等你看完。
+- 两个脚本都是**纯 ASCII**（注释与提示用英文），彻底避免 cmd 按 ANSI 解析 UTF-8 导致的乱码；
+  中文文件名不影响使用。
+
+### 变更
+- 上一版把 `启动开发版.bat` 放进了 `.gitignore`；这次两个启动脚本都**入库**（它们只是薄封装，
+  不含任何个人数据），`/启动开发版.*` 的忽略规则已移除。
+
 ## [0.3.2] - 2026-12-05
 
 ### 修复
@@ -102,6 +116,7 @@
 - 静默安装参数：`/S /DIR=… /NORUN /NOSHORTCUT`
 
 [未发布]: https://example.com/compare
+[0.3.3]: https://example.com/releases/tag/v0.3.3
 [0.3.2]: https://example.com/releases/tag/v0.3.2
 [0.3.1]: https://example.com/releases/tag/v0.3.1
 [0.3.0]: https://example.com/releases/tag/v0.3.0
