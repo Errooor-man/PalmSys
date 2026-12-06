@@ -1,5 +1,6 @@
-﻿import os, sys, time, ctypes
-BASE = r"D:\一代码皇的诞生\项目\桌面文件管理器\_devU5"
+import os, sys, time, ctypes
+# 不要写死开发者机器上的路径：从本文件位置推出仓库根目录
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BASE)
 ctypes.windll.user32.SetCursorPos(2200, 1400)
 from app import png, winapi
