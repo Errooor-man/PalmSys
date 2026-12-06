@@ -9,6 +9,18 @@
 - 英文界面（分支 `feature/i18n-en`）
 - macOS 版本（分支 `feature/macos`）
 
+## [0.3.4] - 2026-12-06
+
+### 变更
+- **换上新图标（桌宠系统图标 v6）**：`assets/icon.ico` 换成 16/24/32/48/64/128/256 七种尺寸的版本，
+  `assets/icon.png` 用 256×256 的主图；三个启动器（`启动.exe`、`创建桌面快捷方式.exe`、`卸载.exe`）
+  和安装程序都用新图标重新编译过。老用户的桌面快捷方式图标不会自动变，重跑一次
+  `创建桌面快捷方式.exe`（或重装）就是新的。
+- **`assets/` 不再开源**：`.gitignore` 加了 `/assets/`，并把目录从 git 索引里移除（仓库只留代码）。
+  美术资源（图标 + 桌宠帧）属于本地素材，克隆后自己放一份；缺失时程序仍能跑
+  （桌宠退回圆形按钮，只是图标不好看）。
+- 新增 `scripts/build_launchers.ps1`：换图标后一条命令重编三个启动器（`csc /win32icon`）。
+
 ## [0.3.3] - 2026-12-05
 
 ### 新增
@@ -116,6 +128,7 @@
 - 静默安装参数：`/S /DIR=… /NORUN /NOSHORTCUT`
 
 [未发布]: https://example.com/compare
+[0.3.4]: https://example.com/releases/tag/v0.3.4
 [0.3.3]: https://example.com/releases/tag/v0.3.3
 [0.3.2]: https://example.com/releases/tag/v0.3.2
 [0.3.1]: https://example.com/releases/tag/v0.3.1
