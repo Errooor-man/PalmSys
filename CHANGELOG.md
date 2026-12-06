@@ -9,6 +9,14 @@
 - 英文界面（分支 `feature/i18n-en`）
 - macOS 版本（分支 `feature/macos`）
 
+## [0.3.5] - 2026-12-06
+
+### 变更
+- **图标换成 v8**（`桌宠系统图标-v8.zip`）：相对 v6 只把 **32px** 那档的眼睛下移 2px，
+  让 16 / 24 / 32 三个小尺寸的眼睛位置更一致；其余尺寸与设计不变。
+  `assets/icon.ico`（7 尺寸）、`assets/icon.png`（256 主图）都已更新，
+  三个启动器和安装程序用新图标重新编译（exe 里的图标资源确实变了，SHA 与上一版不同）。
+
 ## [0.3.4] - 2026-12-06
 
 ### 变更
@@ -128,6 +136,7 @@
 - 静默安装参数：`/S /DIR=… /NORUN /NOSHORTCUT`
 
 [未发布]: https://example.com/compare
+[0.3.5]: https://example.com/releases/tag/v0.3.5
 [0.3.4]: https://example.com/releases/tag/v0.3.4
 [0.3.3]: https://example.com/releases/tag/v0.3.3
 [0.3.2]: https://example.com/releases/tag/v0.3.2
