@@ -51,8 +51,12 @@ python tests\smoke_test.py
 | `app/skin.py` / `app/raster.py` / `app/png.py` | 纯 Python 画图与 PNG 编码 |
 | `installer/` | 安装/卸载程序的 C# 源码（`csc` 编译） |
 | `launcher/` | `启动.exe` / `创建桌面快捷方式.exe` 的 C# 源码与编译产物 |
-| `scripts/` | 打包、编译、截图等辅助脚本 |
+| `scripts/` | 打包、编译启动器、截图等辅助脚本 |
 | `tests/` | 冒烟测试 |
+
+> **`assets/` 不在仓库里**（`.gitignore` 忽略了它）：图标 `icon.ico` / `icon.png` 和桌宠帧 `pet/` 是美术资源，
+> 开源仓库只放代码。本地开发时自己放一份，缺了也不会崩（桌宠退回圆形按钮，图标缺失只是不好看）。
+> 换图标后记得跑 `scripts\build_launchers.ps1` 重编三个启动器（它们把图标嵌进 exe）。
 
 ## 提交信息
 

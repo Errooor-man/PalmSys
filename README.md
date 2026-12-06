@@ -21,19 +21,26 @@
 ```
 桌面文件管理器/
 ├─ app/                 全部源码（纯标准库，模块地图见 CONTRIBUTING.md）
-├─ assets/              图标 + 小白（桌宠）动画帧
+├─ assets/              图标 + 小白（桌宠）动画帧 —— **不开源，不进 git**（本地自备）
 ├─ docs/                截图、分支说明
 ├─ installer/           安装 / 卸载程序的 C# 源码，bin/ 里是编译好的 卸载.exe
 ├─ launcher/            启动.exe、创建桌面快捷方式.exe 的 C# 源码 + 预编译产物 + 备用 .bat
-├─ scripts/             打包、编译安装包、开发启动、截图脚本
+├─ scripts/             打包、编译安装包、编译启动器、开发启动、截图脚本
 ├─ tests/               冒烟测试（tests/smoke_test.py）
 ├─ runtime/             内置 Python 3.15 运行时（构建用，不进 git）
 ├─ dist/                构建产物：掌上系统/、.zip、安装程序.exe（不进 git）
 ├─ data/                你的本地档案（个人数据，不进 git）
 ├─ run.pyw              程序入口
+├─ 启动.bat             给使用者：静默启动
+├─ 启动开发版.bat        给开发者：保留控制台看报错
 ├─ 使用说明.txt          发给新手看的说明（会一起打进发布包）
 └─ README.md / CHANGELOG.md / CONTRIBUTING.md / LICENSE / .gitignore
 ```
+
+> **`assets/` 不开源**（`.gitignore` 里已忽略）：图标和桌宠帧属于美术资源，仓库里只放代码。
+> 克隆仓库后要自己放 `assets/`（或者只放 `icon.ico` / `icon.png` / `pet/`），否则程序启动时找不到桌宠会退回圆形按钮、
+> 图标也会缺。**换应用图标**：把新的 `icon.ico`（多尺寸）+ `icon.png` 放进 `assets/`，
+> 再跑 `scripts\build_launchers.ps1` 重编三个启动器、`scripts\build_release.ps1` + `build_installer.ps1` 重打发布包即可。
 
 **分支**：`main` = 正式版（只放验证过的功能）；`dev` = 我的测试版（新功能先落这里）；
 `feature/i18n-en`（英文）、`feature/macos`（mac 移植）等变体分支共用同一套基础功能。
@@ -43,7 +50,7 @@
 
 ## 一、30 秒上手
 
-**推荐：直接双击 `掌上系统安装程序.exe`**（单文件，不用解压，见下面「安装包」）。
+**推荐：直接双击 dist中的`掌上系统安装程序.exe`**（单文件，不用解压，见下面「安装包」）。
 
 已经解压开的话：
 
