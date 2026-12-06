@@ -20,7 +20,20 @@ New-Item -ItemType Directory -Path $app -Force | Out-Null
 
 Write-Host "== 拷贝代码 ==" -ForegroundColor Cyan
 Copy-Item (Join-Path $root "app") $app -Recurse
-Copy-Item (Join-Path $root "assets") $app -Recurse
+# assets 只拷运行时真正用到的（图标 + 桌宠帧），素材压缩包之类的不进发布包
+$assetsSrc = Join-Path $root "assets"
+if (Test-Path $assetsSrc) {
+    $assetsDst = Join-Path $app "assets"
+    New-Item -ItemType Directory -Path $assetsDst -Force | Out-Null
+    foreach ($f in @("icon.ico", "icon.png")) {
+        $p = Join-Path $assetsSrc $f
+        if (Test-Path $p) { Copy-Item $p $assetsDst }
+    }
+    $pet = Join-Path $assetsSrc "pet"
+    if (Test-Path $pet) { Copy-Item $pet $assetsDst -Recurse }
+} else {
+    Write-Warning "没有找到 assets\（图标 / 桌宠帧），发布包会缺少图标。"
+}
 Copy-Item (Join-Path $root "run.pyw") $app
 Copy-Item (Join-Path $root "README.md") $app
 Copy-Item (Join-Path $root "使用说明.txt") $app -ErrorAction SilentlyContinue
