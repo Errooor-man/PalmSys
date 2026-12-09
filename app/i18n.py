@@ -355,6 +355,119 @@ _EN: dict[str, str] = {
     "✅ 已经检测到啦，点右边「完成」":
         "✅ Detected — hit “Done” on the right.",
     "⏳ 还没检测到，去做一次吧": "⏳ Not detected yet — go do it once.",
+    # ---- 日期选择 / 少量提示
+    "点这里选日期时间…": "Click to pick a date & time…",
+    "先设个时间吧": "Pick a time first",
+    "先勾几条便条": "Select some notes first",
+    "剪贴板里没有图片（先截图或复制一张图）":
+        "No image on the clipboard (screenshot or copy one first)",
+    "删掉这个奖励等级？": "Delete this reward level?",
+    "删除分类": "Delete category", "删除等级": "Delete level",
+    "会用文件里的内容覆盖当前用户的数据，确定？":
+        "This overwrites the current user's data with the file. Continue?",
+    "没有条件，点下面按钮加": "No conditions yet — add one below",
+    "没有可选的": "(nothing to choose)",
+    "时间到": "Time's up",
+
+    # ---- 零碎单位 / 空状态
+    "件": "pcs", "周": "W", "固": "Fix",
+    "时间到，去结算": "Time's up — settle it",
+    "筛选记录": "Filter records",
+    "还没有每日任务": "No daily tasks yet",
+    "还没有属性，点右上角新建": "No stats yet — add one in the top right",
+    "（没有可选的）": "(nothing to choose)",
+    "（没有条件）": "(no conditions)",
+    "（浅色 / 深色，整页一起换）": "(light / dark — the whole page switches)",
+    "物品（按分类折叠，点标题展开）": "Items (grouped by category; click a title to expand)",
+    "按当前筛选没有记录（点右上角「筛选」改回来）":
+        "No records match the filter (use “Filter” in the top right).",
+    "目录：": "Folder: ",
+
+    # ---- 表单字段（新建任务 / 物品 / 成就 / 属性 / 奖励等级）
+    "任务名": "Task name", "说明": "Description", "类型": "Type",
+    "判定方式": "Completion mode", "所需时间(分钟)": "Minutes",
+    "周期(天)": "Period (days)", "目标次数": "Target count",
+    "奖励货币": "Currency reward", "奖励 / 惩罚": "Reward / penalty",
+    "奖励物品": "Item reward", "截止时间": "Deadline",
+    "名称": "Name", "初始经验": "Starting exp", "累计经验": "Total exp",
+    "商品名": "Item name", "分类": "Category", "价格": "Price",
+    "固定属性经验": "Fixed stat exp", "随机属性经验": "Random stat exp",
+    "随机获得物品": "Random drops", "使用计时": "Timed use",
+    "计时时间(分钟)": "Timer (minutes)", "成就名": "Achievement name",
+    "完成条件": "Conditions", "随机货币下限": "Random currency min",
+    "随机货币上限": "Random currency max", "奖励属性经验": "Stat exp reward",
+    "签到奖励（按概率抽一份）": "Check-in reward (one roll)",
+    "用户名": "User name", "用户": "User", "条件": "Condition",
+    "哪个任务": "Which task", "哪个属性": "Which stat",
+    "哪个物品": "Which item", "需要多少": "How many",
+    "物品": "Item", "数量": "Qty", "奖励等级": "Reward level",
+    "参与分配的属性": "Stats included",
+
+    # 表单提示
+    "任务次数 / 属性层数 / 使用次数 / 货币数 / 今日完成数 / 累计完成数":
+        "task count / stat tier / uses / currency / done today / total done",
+    "概率加进来后会平均分配，之后可以单独改":
+        "Added drops share the chance evenly; tweak each one after.",
+    "完成后按这个等级随机发放（在 设置 → 自动分配奖励 里调）":
+        "Paid out by this level (edit in Settings → Auto rewards).",
+    "勾上的属性才会按等级里的区间随机加经验 / 扣经验，没勾的不动":
+        "Only checked stats get the random exp gain/penalty.",
+    "计时型任务：点「开始」后走完这段时间才算完成":
+        "Timer task: finishes only after the countdown.",
+    "每日任务用：每 N 天一轮，到截止时间自动重置":
+        "Daily tasks: one round every N days, resets at the deadline.",
+    "当前 %s，每层分别要 10 / 100 / 1000 … 经验":
+        "Currently %s; each tier needs 10 / 100 / 1000 … exp",
+    "用了固定给多少货币，0 表示不给":
+        "Fixed currency granted on use; 0 means none.",
+    "上下限都 0 表示不给随机货币":
+        "Both 0 means no random currency.",
+    "每次使用在下限~上限之间随机（含两端）":
+        "Random between min and max (inclusive) each use.",
+    "计时型物品：点「使用」后先开始计时，到点再问要不要给效果":
+        "Timed item: using it starts a countdown, then asks to apply the effect.",
+    "上下限都 0 表示不发随机货币":
+        "Both 0 means no random currency.",
+    "达成时在区间里随机（含两端）":
+        "Random on completion (inclusive).",
+    "选「货币」就是直接给钱；概率合计要 100%":
+        "Choosing currency grants money directly; chances must total 100%.",
+    "没设置，点这里展开": "Not set — click to expand",
+    "没选择，点这里展开": "Nothing selected — click to expand",
+    "还没有条件，点下面按钮加": "No conditions yet — add one below",
+    "＋ 添加条件": "+ Add condition", "＋ 添加物品": "+ Add item",
+    "＋ 添加属性": "+ Add stat", "＋ 添加失败属性": "+ Add failure stat",
+    "＋ 添加掉落": "+ Add drop",
+    "还没有掉落。同一个物品可以加多次（数量/概率不同即可）":
+        "No drops yet. The same item can be added several times (different qty/chance).",
+
+    # 奖励等级弹窗
+    "奖励等级 · %s": "Reward level · %s",
+    "等级名": "Level name",
+    "奖励物品（每件按自己的概率独立判定，可以同时中好几个）":
+        "Rewards (each rolls independently — several can hit at once)",
+    "属性 · 完成时（在区间里随机取一个数）":
+        "Stats · on success (random value in range)",
+    "属性 · 失败时（在区间里随机取一个数，负数 = 扣经验）":
+        "Stats · on failure (random value in range; negative = penalty)",
+    "货币 · 完成时（区间里随机取一个数）":
+        "Currency · on success (random value in range)",
+    "货币 · 失败时（区间里随机取一个数，负数 = 扣钱）":
+        "Currency · on failure (random value in range; negative = deduction)",
+    "从": "From", "到": "To",
+
+    # 写便条
+    "写一条便条 · %s": "Write a note · %s",
+    "可直接粘贴文字/图片，或把图片或 pdf/docx 等文件拖进来":
+        "Paste text/images, or drop images, pdf/docx and other files in.",
+    "还没有图片：拖进来、粘贴或点「添加图片」":
+        "No images yet — drop, paste, or click “Add image”.",
+    "（可以拖 pdf / docx / zip 等文件进来当附件）":
+        "(you can drop pdf / docx / zip files as attachments)",
+    "＋ 添加图片…": "+ Add image…", "粘贴图片": "Paste image",
+    "＋ 添加附件…": "+ Add attachment…",
+    "Section": "Section",
+
     # ---- 右键菜单（小白 / 悬浮球 / 面板）
     "还原桌面": "Restore desktop", "整理桌面": "Tidy desktop",
     "整理时自动隐藏任务栏": "Hide the taskbar while tidying",
@@ -391,6 +504,8 @@ _EN: dict[str, str] = {
     "还原桌面 · 点一下": "Restore desktop · click",
     "桌面已清空，再点一次圆钮还原":
         "Desktop cleared — click the pet again to restore.",
+    "点我：清空桌面 + 显示悬浮球":
+        "Click me: clear the desktop and show the app balls",
     "已归入 %d 个软件": "Grouped %d apps",
     "桌面软件已归类，点一下小白开始整理":
         "Apps sorted — click the pet to start tidying.",
@@ -541,6 +656,10 @@ _RULES = [
     (re.compile(r"^休闲 (\d+)$"), r"Leisure \1"),
     (re.compile(r"^特殊 (\d+)$"), r"Special \1"),
     (re.compile(r"^购物 (\d+)$"), r"Shopping \1"),
+    # 「固定Coins」「随机Coins下限」这类带货币名的字段
+    (re.compile(r"^固定(.+)$"), r"Fixed \1"),
+    (re.compile(r"^随机(.+)下限$"), r"Random \1 min"),
+    (re.compile(r"^随机(.+)上限$"), r"Random \1 max"),
     # 引导按钮上的小红点：新　手 ●
     (re.compile(r"^(新[　 ]?手) ●$"), r"Guide ●"),
     # 分类按钮上的数量：全部 4 / 每日 3 / 限时 0 / 特殊 0 / 无尽 1
