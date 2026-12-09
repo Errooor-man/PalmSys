@@ -20,13 +20,10 @@ DEFAULT_PARTITIONS = [
 
 
 def default_partitions() -> list:
-    """新用户的默认分区；英文版直接用英文名。"""
-    from . import i18n
-    out = []
-    for item in DEFAULT_PARTITIONS:
-        name = item["name_en"] if i18n.is_english() else item["name"]
-        out.append({"name": name, "color": item["color"]})
-    return out
+    """新用户的默认分区：**始终用中文名**（小球上显示的就是这些字，
+    英文版只翻译打开后的说明文字，不改小球本身）。"""
+    return [{"name": item["name"], "color": item["color"]}
+            for item in DEFAULT_PARTITIONS]
 
 
 def _pid(name: str, used: set) -> str:
