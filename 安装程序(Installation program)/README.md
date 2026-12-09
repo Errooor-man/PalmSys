@@ -1,7 +1,7 @@
 # 安装程序 / Installation programs
 
-这里放**可以直接双击安装**的掌上系统安装程序，按**语言**分文件夹、按版本留档。
-Installer packages you can just double-click, grouped by **language** and archived by version.
+这里放**可以直接双击安装**的掌上系统安装程序。
+Installer packages you can just double-click.
 
 > `dist/` 是构建目录，被 `.gitignore` 忽略、不会上传；**这个文件夹才是给使用者下载的地方**。
 > `dist/` is the local build output and is git-ignored — *this* folder is the one that ships to users.
@@ -11,69 +11,67 @@ Installer packages you can just double-click, grouped by **language** and archiv
 ```
 安装程序(Installation program)/
 ├─ README.md                                  ← 本文件
-├─ 中文/
-│  └─ 掌上系统-0.4.0-安装程序-中文.exe          ← 中文版（安装界面 + 程序默认中文）
-├─ English/
-│  └─ 掌上系统-0.4.0-安装程序-English.exe       ← English build (installer + app default to English)
+├─ 掌上系统-0.4.1-安装程序-中英双语.exe         ← 当前版本（一个包，装的时候选语言）
 └─ Windows/
-   └─ 掌上系统-0.3.5-安装程序.exe               ← 旧结构（0.3.5，中文），保留备用
+   └─ 掌上系统-0.3.5-安装程序.exe               ← 旧版（仅中文），保留备用
 ```
 
-**中文版和英文版只有语言不同，功能完全一样**：
-两个版本都能在程序里 `设置 → 语言 / Language` 自由切换中英文；
-区别只是**第一次打开时的默认语言**（安装界面、注册取名界面、初始任务/成就/物品/便条的文案）。
+## 一个安装包，两种语言 / One installer, two languages
 
-The Chinese and English builds are identical in features — both can switch language in
-`Settings → Language`. They only differ in the **default language on first run**
-(installer UI, first-run registration, seeded tasks/achievements/items/notes).
+**0.4.1 起中英文合并成一个安装程序**：窗口右上角 `中文 / English` 选初始语言，
+安装界面、安装目录名、快捷方式名、以及**装好后的程序默认语言**都跟着变。
+**功能完全一样**；装好后还能在程序里 `设置 → 语言 / Language` 随时切换。
 
-以后加 macOS / Linux 版，就在语言文件夹里再分一层（例如 `中文/macOS/`），或者加同级平台文件夹。
-For future macOS / Linux builds add another level inside each language folder (e.g. `中文/macOS/`).
+Since 0.4.1 the Chinese and English builds are merged into **one installer**. Pick the language
+(top-right corner) and it applies to the setup UI, the install folder, shortcut names, and the
+app's default language on first run. Features are identical; you can switch any time in
+`Settings → Language`.
+
+| 选择 | 安装目录 | 快捷方式 | 首次启动 |
+| --- | --- | --- | --- |
+| 中文 | `%LOCALAPPDATA%\掌上系统` | `掌上系统` / `卸载 掌上系统` | 中文注册界面 + 中文初始任务/成就/物品 |
+| English | `%LOCALAPPDATA%\Palm System` | `Palm System` / `Uninstall Palm System` | English sign-up + English seeded data |
+
+未选语言时**默认跟随系统**（中文系统 → 中文，其它 → English）。
 
 ## 版本表 / Versions
 
-| 版本 | 语言 | 文件 | 大小 |
+| 版本 | 文件 | 语言 | 大小 |
 | --- | --- | --- | --- |
-| **0.4.0** | 中文 | `中文/掌上系统-0.4.0-安装程序-中文.exe` | 20.5 MB |
-| **0.4.0** | English | `English/掌上系统-0.4.0-安装程序-English.exe` | 20.5 MB |
-| 0.3.5 | 中文 | `Windows/掌上系统-0.3.5-安装程序.exe` | 20.5 MB |
+| **0.4.1** | `掌上系统-0.4.1-安装程序-中英双语.exe` | 中文 + English（安装时选） | 20.5 MB |
+| 0.3.5 | `Windows/掌上系统-0.3.5-安装程序.exe` | 中文 | 20.5 MB |
 
 ### 文件校验 / SHA-256
 
 | 文件 | SHA-256 |
 | --- | --- |
-| 0.4.0 中文 | `D137B7D3F505E5DBE54F2FE0F7E2B5A0E9874F27C643AC4A94C41B853647BD23` |
-| 0.4.0 English | `CF734C43AE7983A864C07606FE981E54237F28D78B1B6C6D771E04C562B59903` |
+| 0.4.1 中英双语 | `C2DAB87655E7B462AD8F11CE4D65423C0F0C0A90E4EA45A013FEBBFB8B2DE18A` |
 
 ## 使用 / Usage
 
-**安装 / Install**：双击 → 选安装位置（默认 `%LOCALAPPDATA%\掌上系统`，英文版是 `%LOCALAPPDATA%\Palm System`）→ 开始安装。
+**安装 / Install**：双击 → 右上角选语言 → 选安装位置 → 开始安装。
 会自动建桌面快捷方式、开始菜单项和卸载登记，**不需要管理员权限**。
 
-**静默安装 / Silent install**：
+**静默安装 / Silent install**（`/LANG` 选语言，不写就跟随系统）：
 
 ```bat
-掌上系统-0.4.0-安装程序-中文.exe /S /DIR="D:\某个目录" /NORUN /NOSHORTCUT
-掌上系统-0.4.0-安装程序-English.exe /S /DIR="D:\some\dir" /NORUN /NOSHORTCUT
+掌上系统-0.4.1-安装程序-中英双语.exe /S /DIR="D:\某个目录" /LANG=zh /NORUN /NOSHORTCUT
+掌上系统-0.4.1-安装程序-中英双语.exe /S /DIR="D:\some\dir" /LANG=en /NORUN /NOSHORTCUT
 ```
 
 **卸载 / Uninstall**：开始菜单里的「卸载 掌上系统」/ “Uninstall Palm System”，或安装目录里的 `卸载.exe`
 （会连 `data\` 一起删，先备份 / deletes `data\` too, back it up first）。
+卸载程序会把**两种语言**留下的快捷方式和卸载登记都清干净。
 
-**升级 / Upgrade**：直接双击新版本安装程序即可，会自动关掉旧版、保留 `data\`。
-Run the newer installer; it closes the old app and keeps your `data\`.
+**升级 / Upgrade**：直接双击新的安装程序，会自动关掉旧版、保留 `data\`；换语言升级也会沿用旧目录。
 
 ## 怎么加新版本 / Adding a version
 
 1. 改完代码、确认 `APP_VERSION` 已更新（`app/manager.py` 和 `installer/installer.cs` 两处）；
-2. 打两个语言版本：
+2. 打包（只需要一次，安装包自带两种语言）：
    ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\build_release.ps1 -Language en
-   powershell -ExecutionPolicy Bypass -File scripts\build_installer.ps1 -Language en
-   # 把 dist\掌上系统安装程序.exe 复制成 English\掌上系统-<版本>-安装程序-English.exe
-
-   powershell -ExecutionPolicy Bypass -File scripts\build_release.ps1 -Language zh
-   powershell -ExecutionPolicy Bypass -File scripts\build_installer.ps1 -Language zh
-   # 复制成 中文\掌上系统-<版本>-安装程序-中文.exe
+   powershell -ExecutionPolicy Bypass -File scripts\build_release.ps1
+   powershell -ExecutionPolicy Bypass -File scripts\build_installer.ps1
    ```
-3. 在上面的版本表和校验值里加一行；老版本文件**保留**，方便回退。
+3. 把 `dist\掌上系统安装程序.exe` 复制成 `掌上系统-<版本>-安装程序-中英双语.exe`；
+4. 在版本表和校验值里加一行；老版本文件**保留**，方便回退。

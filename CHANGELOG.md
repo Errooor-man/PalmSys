@@ -9,6 +9,20 @@
 - 英文界面（分支 `feature/i18n-en`）
 - macOS 版本（分支 `feature/macos`）
 
+## [0.4.1] - 2026-12-09
+
+### 变更
+- **中英文合并成一个安装程序**：窗口右上角 `中文 / English` 选初始语言（默认跟随系统语言），
+  安装界面、安装目录名（`掌上系统` / `Palm System`）、快捷方式名、卸载登记，
+  以及**装好后的程序默认语言**都跟着选择走；功能完全一样，装完仍可在 `设置 → 语言` 切换。
+- 安装时选的语言写进 `app\_build_lang.py`（覆盖包内默认值），所以**首次启动的注册界面和初始任务/成就/物品**
+  就是所选语言；已有档案里的语言设置不受升级影响。
+- 静默安装新增 `/LANG=zh|en` 参数。
+- `启动.exe` / `卸载.exe` 改为**读 `app\_build_lang.py` 判断语言**，不再需要分语言编译；
+  `卸载.exe` 会把中英文两种卸载登记与快捷方式都清理掉。
+- `安装程序(Installation program)/` 只保留一个 `掌上系统-0.4.1-安装程序-中英双语.exe`，
+  原先的 `中文/`、`English/` 两个 0.4.0 包移除；`Windows/` 里的 0.3.5 保留。
+
 ## [0.4.0] - 2026-12-09
 
 ### 新增
@@ -155,6 +169,7 @@
 - 静默安装参数：`/S /DIR=… /NORUN /NOSHORTCUT`
 
 [未发布]: https://example.com/compare
+[0.4.1]: https://example.com/releases/tag/v0.4.1
 [0.4.0]: https://example.com/releases/tag/v0.4.0
 [0.3.5]: https://example.com/releases/tag/v0.3.5
 [0.3.4]: https://example.com/releases/tag/v0.3.4

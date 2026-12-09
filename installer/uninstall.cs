@@ -1,29 +1,49 @@
 // 掌上系统 卸载程序：删掉安装目录、快捷方式和注册表里的卸载登记。
 // 用法：卸载.exe [/S]   （/S = 静默，不弹确认框）
+//
+// 界面语言跟着安装目录里的 app\_build_lang.py 走（安装时选的语言），
+// 并且中英文两种卸载登记 / 快捷方式都会清掉，避免升级换过语言后留下垃圾。
 using System;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
 static class Program
 {
-#if EN_BUILD
-    internal const bool English = true;
-    const string APP_NAME = "Palm System";
-    const string UNINSTALL_KEY =
-        "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Palm System";
-#else
-    internal const bool English = false;
-    const string APP_NAME = "掌上系统";
-    const string UNINSTALL_KEY =
-        "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\掌上系统";
-#endif
+    const string ZH_NAME = "掌上系统";
+    const string EN_NAME = "Palm System";
 
-    internal static string L(string zh, string en)
+    static string Dir = ".";
+
+    static bool English
+    {
+        get
+        {
+            try
+            {
+                string p = Path.Combine(Dir, "app", "_build_lang.py");
+                if (File.Exists(p))
+                    return Regex.IsMatch(File.ReadAllText(p),
+                                         "DEFAULT_LANG\\s*=\\s*\"en\"");
+            }
+            catch { }
+            return false;
+        }
+    }
+
+    static string APP_NAME { get { return English ? EN_NAME : ZH_NAME; } }
+
+    static string L(string zh, string en)
     {
         return English ? en : zh;
+    }
+
+    static string KeyFor(string name)
+    {
+        return "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + name;
     }
 
     [STAThread]
@@ -36,6 +56,7 @@ static class Program
 
         string dir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
         if (dir == null) dir = ".";
+        Dir = dir;
 
         if (!silent)
         {
@@ -49,19 +70,29 @@ static class Program
             if (r != DialogResult.OK) return;
         }
 
-        try
+        // 两种语言的登记都清掉（换过语言的旧安装也能卸干净）
+        foreach (string name in new string[] { ZH_NAME, EN_NAME })
         {
-            using (RegistryKey k = Registry.CurrentUser.OpenSubKey(
-                UNINSTALL_KEY, true))
+            try
             {
-                if (k != null) Registry.CurrentUser.DeleteSubKeyTree(
-                    UNINSTALL_KEY, false);
+                string key = KeyFor(name);
+                using (RegistryKey k = Registry.CurrentUser.OpenSubKey(key, true))
+                {
+                    if (k != null)
+                        Registry.CurrentUser.DeleteSubKeyTree(key, false);
+                }
             }
+            catch { }
         }
-        catch { }
 
         RemoveShortcut(Path.Combine(Environment.GetFolderPath(
             Environment.SpecialFolder.DesktopDirectory), APP_NAME + ".lnk"));
+        foreach (string name in new string[] { ZH_NAME, EN_NAME })
+        {
+            RemoveShortcut(Path.Combine(Environment.GetFolderPath(
+                Environment.SpecialFolder.DesktopDirectory), name + ".lnk"));
+        }
+
         string startMenu = Path.Combine(Environment.GetFolderPath(
             Environment.SpecialFolder.Programs), APP_NAME);
         RemoveShortcut(Path.Combine(startMenu, APP_NAME + ".lnk"));
@@ -69,6 +100,17 @@ static class Program
             L("卸载 ", "Uninstall ") + APP_NAME + ".lnk"));
         try { if (Directory.Exists(startMenu)) Directory.Delete(startMenu, true); }
         catch { }
+        // 另一种语言留下的开始菜单目录也顺手删掉
+        foreach (string name in new string[] { ZH_NAME, EN_NAME })
+        {
+            try
+            {
+                string other = Path.Combine(Environment.GetFolderPath(
+                    Environment.SpecialFolder.Programs), name);
+                if (Directory.Exists(other)) Directory.Delete(other, true);
+            }
+            catch { }
+        }
 
         // 自己删不掉自己所在的目录：交给 cmd 延迟一下再删
         try
