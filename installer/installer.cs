@@ -17,6 +17,8 @@ using System.Drawing;
 using System.IO;
 using System.IO.Compression;
 using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
@@ -24,7 +26,7 @@ static class Program
 {
     const string PAYLOAD = "payload.zip";
     //: 版本号（改版本就改这里；和 app/manager.py 的 APP_VERSION 保持一致）
-    const string APP_VERSION = "0.4.4";
+    const string APP_VERSION = "0.4.6";
 
     //: 安装界面 / 装完后的程序默认语言；启动时按系统语言猜一个，用户可改
     internal static bool English = System.Globalization.CultureInfo
@@ -379,6 +381,27 @@ static class Program
         }
     }
 
+    // ---------------- 已知文件夹（桌面可能被 OneDrive 重定向） ----------------
+    const int CSIDL_DESKTOPDIRECTORY = 0x0010;
+    const int CSIDL_COMMON_DESKTOPDIRECTORY = 0x0019;
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    static extern int SHGetFolderPathW(IntPtr hwnd, int csidl, IntPtr hToken,
+                                       uint dwFlags, StringBuilder pszPath);
+
+    static string KnownFolder(int csidl, string fallback)
+    {
+        try
+        {
+            StringBuilder sb = new StringBuilder(512);
+            int hr = SHGetFolderPathW(IntPtr.Zero, csidl, IntPtr.Zero, 0, sb);
+            if (hr == 0 && sb.Length > 0)
+                return sb.ToString();
+        }
+        catch { }
+        return fallback;
+    }
+
     static void Report(Action<int, string> progress, int pct, string text)
     {
         if (progress != null) progress(pct, text);
@@ -480,25 +503,72 @@ static class Program
         if (!NoShortcut)
         {
             Report(progress, 84, L("创建快捷方式…", "Creating shortcuts…"));
+            string exe = Path.Combine(TargetDir, "启动.exe");
+            string unexe = Path.Combine(TargetDir, "卸载.exe");
+            string icon = Path.Combine(TargetDir, "assets", "icon.ico");
+            string linkName = APP_NAME + ".lnk";
+
+            // 桌面：先用户桌面，再公共桌面（桌面被 OneDrive / 安全策略挡住时还能成）
+            string desktop = KnownFolder(CSIDL_DESKTOPDIRECTORY,
+                Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+            string publicDesk = KnownFolder(CSIDL_COMMON_DESKTOPDIRECTORY,
+                Path.Combine(Environment.GetEnvironmentVariable("PUBLIC")
+                             ?? "C:\\Users\\Public", "Desktop"));
+            string[] deskDirs = new string[] { desktop, publicDesk };
+            bool deskDone = false;
+            string lastErr = "";
+            foreach (string dir in deskDirs)
+            {
+                if (string.IsNullOrEmpty(dir)) continue;
+                try
+                {
+                    Directory.CreateDirectory(dir);
+                    CreateShortcut(Path.Combine(dir, linkName),
+                                   exe, TargetDir, icon, APP_NAME);
+                    deskDone = true;
+                    break;
+                }
+                catch (Exception ex) { lastErr = ex.Message; }
+            }
+            if (!deskDone)
+            {
+                // 最后兜底：在安装目录里放一个快捷方式，用户自己拖到桌面就行
+                try
+                {
+                    string local = Path.Combine(TargetDir,
+                        L("启动 ", "Launch ") + APP_NAME + ".lnk");
+                    CreateShortcut(local, exe, TargetDir, icon, APP_NAME);
+                    lastErr = L("桌面写入被拒绝，已在安装目录生成「",
+                                "Desktop was not writable; created «")
+                              + Path.GetFileName(local) + L("」，可自行拖到桌面。",
+                              "» in the install folder — drag it to the desktop.");
+                }
+                catch (Exception ex)
+                {
+                    lastErr = L("创建快捷方式失败：",
+                                "Failed to create shortcut: ") + ex.Message;
+                }
+                Warnings.Add(lastErr);
+            }
+
+            // 开始菜单（失败不影响桌面结果，单独记录）
             try
             {
-                string exe = Path.Combine(TargetDir, "启动.exe");
-                string icon = Path.Combine(TargetDir, "assets", "icon.ico");
-                CreateShortcut(Path.Combine(Environment.GetFolderPath(
-                    Environment.SpecialFolder.DesktopDirectory), APP_NAME + ".lnk"),
-                    exe, TargetDir, icon, APP_NAME);
                 string startMenu = Path.Combine(Environment.GetFolderPath(
                     Environment.SpecialFolder.Programs), APP_NAME);
                 Directory.CreateDirectory(startMenu);
-                CreateShortcut(Path.Combine(startMenu, APP_NAME + ".lnk"),
+                CreateShortcut(Path.Combine(startMenu, linkName),
                                exe, TargetDir, icon, APP_NAME);
                 CreateShortcut(Path.Combine(startMenu,
                                L("卸载 ", "Uninstall ") + APP_NAME + ".lnk"),
-                               Path.Combine(TargetDir, "卸载.exe"), TargetDir,
-                               icon, L("卸载 ", "Uninstall ") + APP_NAME);
+                               unexe, TargetDir, icon,
+                               L("卸载 ", "Uninstall ") + APP_NAME);
             }
-            catch (Exception ex) { Warnings.Add(
-                L("创建快捷方式失败：", "Failed to create shortcut: ") + ex.Message); }
+            catch (Exception ex)
+            {
+                Warnings.Add(L("开始菜单快捷方式创建失败：",
+                               "Failed to create Start-menu shortcut: ") + ex.Message);
+            }
         }
 
         Report(progress, 92, L("登记卸载信息…", "Registering uninstaller…"));
@@ -519,13 +589,116 @@ static class Program
         catch (Exception ex) { Warnings.Add(
             L("登记卸载信息失败：", "Failed to register uninstaller: ") + ex.Message); }
 
+        // 有失败项就写一份日志到安装目录（静默安装时看不到弹窗，靠它排查）
+        try
+        {
+            if (Warnings.Count > 0)
+                File.WriteAllLines(Path.Combine(TargetDir, "install-warnings.txt"),
+                                   Warnings.ToArray(),
+                                   new System.Text.UTF8Encoding(false));
+        }
+        catch { }
+
         Report(progress, 100, L("完成", "Done"));
+    }
+
+    // ---------------- 快捷方式：优先原生 IShellLink（不依赖 WSH） ----------------
+    [ComImport, Guid("00021401-0000-0000-C000-000000000046")]
+    internal class ShellLinkCoClass { }
+
+    [ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown),
+     Guid("000214F9-0000-0000-C000-000000000046")]
+    internal interface IShellLinkW
+    {
+        void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszFile,
+                     int cch, IntPtr pfd, uint fFlags);
+        void GetIDList(out IntPtr ppidl);
+        void SetIDList(IntPtr pidl);
+        void GetDescription([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszName,
+                            int cch);
+        void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string pszName);
+        void GetWorkingDirectory([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszDir,
+                                 int cch);
+        void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string pszDir);
+        void GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszArgs,
+                          int cch);
+        void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string pszArgs);
+        void GetHotkey(out short pwHotkey);
+        void SetHotkey(short wHotkey);
+        void GetShowCmd(out int piShowCmd);
+        void SetShowCmd(int iShowCmd);
+        void GetIconLocation([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszIconPath,
+                             int cch, out int piIcon);
+        void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string pszIconPath, int iIcon);
+        void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string pszPathRel,
+                             int dwReserved);
+        void Resolve(IntPtr hwnd, uint fFlags);
+        void SetPath([MarshalAs(UnmanagedType.LPWStr)] string pszFile);
+    }
+
+    [ComImport, Guid("0000010b-0000-0000-C000-000000000046"),
+     InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IPersistFile
+    {
+        void GetClassID(out Guid pClassID);
+        void IsDirty();
+        void Load([MarshalAs(UnmanagedType.LPWStr)] string pszFileName, uint dwMode);
+        void Save([MarshalAs(UnmanagedType.LPWStr)] string pszFileName,
+                  [MarshalAs(UnmanagedType.Bool)] bool fRemember);
+        void SaveCompleted([MarshalAs(UnmanagedType.LPWStr)] string pszFileName);
+        void GetCurFile([MarshalAs(UnmanagedType.LPWStr)] out string ppszFileName);
     }
 
     static void CreateShortcut(string lnk, string target, string workdir,
                                string icon, string desc)
     {
+        Exception first = null;
+        try
+        {
+            CreateShortcutNative(lnk, target, workdir, icon, desc);
+            return;
+        }
+        catch (Exception ex) { first = ex; }
+        // 万一原生 COM 被拦（极少数安全软件），退回 WScript.Shell
+        try
+        {
+            CreateShortcutWsh(lnk, target, workdir, icon, desc);
+        }
+        catch (Exception ex)
+        {
+            throw new Exception(first != null
+                ? first.Message + " / " + ex.Message
+                : ex.Message);
+        }
+    }
+
+    /// <summary>原生 IShellLinkW + IPersistFile，不依赖 Windows Script Host。</summary>
+    static void CreateShortcutNative(string lnk, string target, string workdir,
+                                     string icon, string desc)
+    {
+        // 删除旧文件，避免 Save 时被旧快捷方式挡住
+        try { if (File.Exists(lnk)) File.Delete(lnk); } catch { }
+        object obj = Activator.CreateInstance(
+            Type.GetTypeFromCLSID(new Guid("00021401-0000-0000-C000-000000000046")));
+        IShellLinkW link = (IShellLinkW)obj;
+        link.SetPath(target);
+        if (!string.IsNullOrEmpty(workdir))
+            link.SetWorkingDirectory(workdir);
+        if (!string.IsNullOrEmpty(desc))
+            link.SetDescription(desc);
+        if (!string.IsNullOrEmpty(icon) && File.Exists(icon))
+            link.SetIconLocation(icon, 0);
+        ((IPersistFile)link).Save(lnk, true);
+        if (!File.Exists(lnk))
+            throw new Exception("shortcut file was not created: " + lnk);
+    }
+
+    static void CreateShortcutWsh(string lnk, string target, string workdir,
+                                  string icon, string desc)
+    {
         Type shellType = Type.GetTypeFromProgID("WScript.Shell");
+        if (shellType == null)
+            throw new Exception("WScript.Shell is not available");
         object shell = Activator.CreateInstance(shellType);
         object sc = shellType.InvokeMember("CreateShortcut",
             BindingFlags.InvokeMethod, null, shell, new object[] { lnk });
