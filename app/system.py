@@ -22,6 +22,21 @@ import shutil
 import time
 import uuid
 
+from . import i18n
+
+
+def _t(text):
+    """界面语言翻译（中文原样返回）。"""
+    return i18n.T(text)
+
+
+def _bag_name(size: str, currency: str) -> str:
+    """货币袋名字：中文「小金币袋」，英文 "Small Coins bag"。"""
+    if i18n.is_english():
+        return ("Small %s bag" if size == "小" else "Big %s bag") % currency
+    return "%s%s袋" % (size, currency)
+
+
 # ------------------------------------------------------------------ 预设
 # 只影响"叫法"：系统名、货币名、对用户的称呼、属性栏叫什么、以及新建用户时的默认属性
 PRESETS = {
@@ -110,12 +125,12 @@ def _day_deadline(hour: int, minute: int) -> str:
     return target.strftime("%Y-%m-%d %H:%M")
 
 
-def _default_tasks(shop: list | None = None) -> list:
+def _default_tasks(shop: list | None = None, currency: str = "金币") -> list:
     """初始任务。shop 传进来就能把奖励物品写成完整条目（带效果）。"""
     bag = None
     for s in (shop or []):
         name = s.get("name") or ""
-        if name.startswith("小") and name.endswith("袋"):
+        if name == _bag_name("小", currency):
             bag = s
             break
     reward_items = []
@@ -132,27 +147,28 @@ def _default_tasks(shop: list | None = None) -> list:
             "category": bag.get("category", ""),
             "cost": bag.get("cost", 0)})
     return [
-        {"id": _uid("t"), "name": "背 10 个单词", "desc": "每天十个，积少成多",
+        {"id": _uid("t"), "name": _t("背 10 个单词"), "desc": _t("每天十个，积少成多"),
          "kind": "daily", "target": 1, "progress": 0, "done": False,
-         "reward": {"wallet": 2, "attrs": {"学识": 1}}, "penalty": {},
+         "reward": {"wallet": 2, "attrs": {_t("学识"): 1}}, "penalty": {},
          "due": "", "reset": _today(), "created": _now()},
-        {"id": _uid("t"), "name": "力量训练", "desc": "俯卧撑/深蹲，做到力竭为止",
+        {"id": _uid("t"), "name": _t("力量训练"),
+         "desc": _t("俯卧撑/深蹲，做到力竭为止"),
          "kind": "daily", "target": 1, "progress": 0, "done": False,
-         "reward": {"wallet": 3, "attrs": {"体质": 1}}, "penalty": {},
+         "reward": {"wallet": 3, "attrs": {_t("体质"): 1}}, "penalty": {},
          "due": "", "reset": _today(), "created": _now()},
-        {"id": _uid("t"), "name": "专注45分钟",
-         "desc": "专注学45分钟或做45分钟工作",
+        {"id": _uid("t"), "name": _t("专注45分钟"),
+         "desc": _t("专注学45分钟或做45分钟工作"),
          "kind": "endless", "target": 1, "progress": 0, "done": False,
-         "reward": {"wallet": 5, "attrs": {"学识": 2},
+         "reward": {"wallet": 5, "attrs": {_t("学识"): 2},
                     "items": reward_items},
          "penalty": {}, "due": "", "reset": _today(), "created": _now()},
-        {"id": _uid("t"), "name": "规律作息",
-         "desc": "早睡早起身体好",
+        {"id": _uid("t"), "name": _t("规律作息"),
+         "desc": _t("早睡早起身体好"),
          "kind": "daily", "target": 1, "progress": 0, "done": False,
          "period": 1, "reset": _today(),
          "reward": {"wallet": 2,
-                    "attrs": {"体质": 1, "魅力": 1, "快乐": 1}},
-         "penalty": {"attrs": {"体质": -2}},
+                    "attrs": {_t("体质"): 1, _t("魅力"): 1, _t("快乐"): 1}},
+         "penalty": {"attrs": {_t("体质"): -2}},
          "due": _day_deadline(23, 59), "created": _now()},
     ]
 
@@ -225,21 +241,28 @@ def _default_shop(currency: str = "金币", attrs=()) -> list:
                 "timer": bool(timer), "timer_minutes": minutes,
                 "drops": []}
 
+    def bag_desc(size, cur):
+        if i18n.is_english():
+            return ("A little %s in a pouch — someone dropped it." % cur
+                    if size == "小" else "A bulging bag of %s." % cur)
+        return ("装着一点%s，不知道是哪个倒霉蛋掉的" % cur
+                if size == "小" else "鼓鼓囊囊的一大袋%s" % cur)
+
     return [
-        item("一杯奶茶", 10, "热量换热量", "美食",
-             effects={"快乐": 3, "体质": -2}),
-        item("小炸鸡", 10, "美味Ψ(￣∀￣)Ψ", "美食",
-             effects={"快乐": 2, "体质": -1, "魅力": -1}),
-        item("刷10分钟手机", 10, "小手机真好玩", "休闲",
-             random={"快乐": [0, 2]}, timer=True, minutes=10),
-        item("KTV唱歌", 30, "来场酣畅淋漓的K歌吧！", "休闲",
-             random={"快乐": [1, 5]}),
-        item("小%s袋" % currency, 5,
-             "装着一点%s，不知道是哪个倒霉蛋掉的" % currency, "特殊",
-             random={"快乐": [0, 2]}, wallet_random=[0, 9]),
-        item("大%s袋" % currency, 50,
-             "鼓鼓囊囊的一大袋%s" % currency, "特殊",
-             random={"快乐": [2, 6]}, wallet_random=[0, 90]),
+        item(_t("一杯奶茶"), 10, _t("热量换热量"), _t("美食"),
+             effects={_t("快乐"): 3, _t("体质"): -2}),
+        item(_t("小炸鸡"), 10, "美味Ψ(￣∀￣)Ψ", _t("美食"),
+             effects={_t("快乐"): 2, _t("体质"): -1, _t("魅力"): -1}),
+        item(_t("刷10分钟手机"), 10, _t("小手机真好玩"), _t("休闲"),
+             random={_t("快乐"): [0, 2]}, timer=True, minutes=10),
+        item(_t("KTV唱歌"), 30, _t("来场酣畅淋漓的K歌吧！"), _t("休闲"),
+             random={_t("快乐"): [1, 5]}),
+        item(_bag_name("小", currency), 5,
+             bag_desc("小", currency), _t("特殊"),
+             random={_t("快乐"): [0, 2]}, wallet_random=[0, 9]),
+        item(_bag_name("大", currency), 50,
+             bag_desc("大", currency), _t("特殊"),
+             random={_t("快乐"): [2, 6]}, wallet_random=[0, 90]),
     ]
 
 
@@ -265,50 +288,51 @@ def _default_achievements(tasks: list, shop: list | None = None,
     """新手自带的成就：背单词大王 + 三个赌/玩相关的。"""
     task = None
     for t in tasks:
-        if "单词" in t.get("name", ""):
+        name = t.get("name", "")
+        if "单词" in name or "words" in name.lower():
             task = t
             break
     out = []
     if task is not None:
         out.append({
-            "id": _uid("h"), "name": "背单词大王", "desc": "把背单词坚持成习惯",
+            "id": _uid("h"), "name": _t("背单词大王"), "desc": _t("把背单词坚持成习惯"),
             "conditions": [{"kind": "task", "task_id": task["id"], "need": 30}],
             "reward": {"wallet": 0, "attrs": {},
                        "wallet_random": [10, 50],
-                       "attrs_random": {"学识": [5, 30]},
+                       "attrs_random": {_t("学识"): [5, 30]},
                        "items": []},
             "claimed": False, "claimed_at": "",
         })
-    small_bag = "小%s袋" % currency
-    big_bag = "大%s袋" % currency
+    small_bag = _bag_name("小", currency)
+    big_bag = _bag_name("大", currency)
     out.append({
-        "id": _uid("h"), "name": "小赌怡情", "desc": "",
+        "id": _uid("h"), "name": _t("小赌怡情"), "desc": "",
         "conditions": [{"kind": "item", "item_name": small_bag, "need": 100}],
-        "reward": {"wallet": 10, "attrs": {"快乐": 10},
+        "reward": {"wallet": 10, "attrs": {_t("快乐"): 10},
                    "wallet_random": [0, 10], "attrs_random": {},
                    "items": [_reward_item(shop, big_bag, 1)]},
         "claimed": False, "claimed_at": "",
     })
     out.append({
-        "id": _uid("h"), "name": "大赌伤身", "desc": "玩会手机冷静一下吧",
+        "id": _uid("h"), "name": _t("大赌伤身"), "desc": _t("玩会手机冷静一下吧"),
         "conditions": [{"kind": "item", "item_name": big_bag, "need": 30}],
         "reward": {"wallet": 20, "attrs": {},
                    "wallet_random": [0, 20], "attrs_random": {},
-                   "items": [_reward_item(shop, "刷10分钟手机", 3)]},
+                   "items": [_reward_item(shop, _t("刷10分钟手机"), 3)]},
         "claimed": False, "claimed_at": "",
     })
     out.append({
-        "id": _uid("h"), "name": "开心就好", "desc": "玩的时候认真玩",
+        "id": _uid("h"), "name": _t("开心就好"), "desc": _t("玩的时候认真玩"),
         "conditions": [
-            {"kind": "item", "item_name": "小炸鸡", "need": 10},
-            {"kind": "item", "item_name": "一杯奶茶", "need": 10},
-            {"kind": "item", "item_name": "刷10分钟手机", "need": 20},
-            {"kind": "attr", "attr_name": "快乐", "need": 4},
+            {"kind": "item", "item_name": _t("小炸鸡"), "need": 10},
+            {"kind": "item", "item_name": _t("一杯奶茶"), "need": 10},
+            {"kind": "item", "item_name": _t("刷10分钟手机"), "need": 20},
+            {"kind": "attr", "attr_name": _t("快乐"), "need": 4},
         ],
         "reward": {"wallet": 7, "attrs": {},
                    "wallet_random": [],
-                   "attrs_random": {"快乐": [3, 7]},
-                   "items": [_reward_item(shop, "刷10分钟手机", 3),
+                   "attrs_random": {_t("快乐"): [3, 7]},
+                   "items": [_reward_item(shop, _t("刷10分钟手机"), 3),
                              _reward_item(shop, small_bag, 5)]},
         "claimed": False, "claimed_at": "",
     })
@@ -318,21 +342,21 @@ def _default_achievements(tasks: list, shop: list | None = None,
 def _default_notes() -> list:
     """新用户的初始便条：[(正文, 分区), …]。"""
     return [
-        ("少年有梦，不应止于心动，更应付之行动", "好句"),
-        ("既然选择了远方，便只顾风雨兼程", "好句"),
-        ("好景难遇，如你一般", "好句"),
-        ("种一棵树最好的时间是十年前，其次是现在", "好句"),
-        ("日日行，不怕千万里", "好句"),
-        ("再勇敢一点", "好句"),
-        ("一以贯之的努力，不得懈怠的人生", "好句"),
-        ("可以在设置中的记录中查看所有做过的事情", "系统小知识"),
-        ("可以在设置中修改你的系统设定哦", "系统小知识"),
-        ("右键小白可以开启开机自动启动哦", "系统小知识"),
-        ("可以在便条中新增多个分区，如：a的知识点、b的知识点、菜谱等",
-         "系统小知识"),
-        ("可用键盘方向键的上下来滑动滚轮哦", "系统小知识"),
-        ("你可以根据自己的情况对初始任务进行编辑或添加新任务。其实，你才是自己的系统",
-         "系统小知识"),
+        (_t("少年有梦，不应止于心动，更应付之行动"), _t("好句")),
+        (_t("既然选择了远方，便只顾风雨兼程"), _t("好句")),
+        (_t("好景难遇，如你一般"), _t("好句")),
+        (_t("种一棵树最好的时间是十年前，其次是现在"), _t("好句")),
+        (_t("日日行，不怕千万里"), _t("好句")),
+        (_t("再勇敢一点"), _t("好句")),
+        (_t("一以贯之的努力，不得懈怠的人生"), _t("好句")),
+        (_t("可以在设置中的记录中查看所有做过的事情"), _t("系统小知识")),
+        (_t("可以在设置中修改你的系统设定哦"), _t("系统小知识")),
+        (_t("右键小白可以开启开机自动启动哦"), _t("系统小知识")),
+        (_t("可以在便条中新增多个分区，如：a的知识点、b的知识点、菜谱等"),
+         _t("系统小知识")),
+        (_t("可用键盘方向键的上下来滑动滚轮哦"), _t("系统小知识")),
+        (_t("你可以根据自己的情况对初始任务进行编辑或添加新任务。"
+            "其实，你才是自己的系统"), _t("系统小知识")),
     ]
 
 
@@ -428,9 +452,15 @@ class SystemData:
 
     # ------------------------------------------------------------ 基础
     def _blank(self, preset: str, user_name: str) -> dict:
-        p = PRESETS.get(preset, PRESETS["xiuxian"])
+        p = dict(PRESETS.get(preset, PRESETS["xiuxian"]))
+        # 英文版：预设的系统名/货币/称呼/属性栏名和属性名都换成英文
+        p["system_name"] = _t(p["system_name"])
+        p["currency"] = _t(p["currency"])
+        p["user_title"] = _t(p["user_title"])
+        p["attr_label"] = _t(p["attr_label"])
+        p["attrs"] = [(_t(n), v) for n, v in p["attrs"]]
         shop = _default_shop(p["currency"], [n for n, _v in p["attrs"]])
-        tasks = _default_tasks(shop)
+        tasks = _default_tasks(shop, p["currency"])
         return {
             "version": 1,
             "system": {
@@ -441,8 +471,9 @@ class SystemData:
                 "attr_label": p["attr_label"],
                 "page_bg": "white",
                 "font_size": "medium",
+                "language": i18n.language(),
             },
-            "user": {"name": user_name or "我", "created": _today()},
+            "user": {"name": user_name or _t("我"), "created": _today()},
             "wallet": 20,
             "attributes": [{"id": _uid("a"), "name": n, "exp": 0, "desc": ""}
                            for n, v in p["attrs"]],
@@ -1221,23 +1252,24 @@ class SystemData:
         return {"wallet": amount, "attrs": given, "items": got_items}
 
     def _grant_summary(self, granted: dict) -> str:
-        """把一次发放写成一行：+2 金币、学识+1 经验、一杯奶茶×1"""
+        """把一次发放写成一行：+2 金币、学识+1 经验、一杯奶茶×1（英文版同理）"""
         parts = []
         wallet = int((granted or {}).get("wallet", 0) or 0)
         if wallet:
             currency = self.data.get("system", {}).get("currency", "币")
             parts.append("+%d %s" % (wallet, currency))
+        exp_word = "exp" if i18n.is_english() else "经验"
         for name, delta in ((granted or {}).get("attrs") or {}).items():
             try:
                 delta = int(delta)
             except Exception:
                 continue
             if delta:
-                parts.append("%s%+d 经验" % (name, delta))
+                parts.append("%s%+d %s" % (name, delta, exp_word))
         for it in (granted or {}).get("items") or []:
-            parts.append("%s×%d" % (it.get("name", "物品"),
+            parts.append("%s×%d" % (it.get("name", _t("物品")),
                                     int(it.get("qty", 1) or 1)))
-        return "、".join(parts)
+        return (", " if i18n.is_english() else "、").join(parts)
 
     def complete(self, tid: str) -> bool:
         """把任务推进一步；达到目标就结算奖励。返回是否刚刚完成。"""
@@ -1405,18 +1437,19 @@ class SystemData:
     def _penalty_summary(self, penalty: dict) -> str:
         """把一次惩罚写成一行：精神-2 经验、-3 灵石。"""
         parts = []
+        exp_word = "exp" if i18n.is_english() else "经验"
         for name, delta in (penalty or {}).get("attrs", {}).items():
             try:
                 delta = int(delta)
             except Exception:
                 continue
             if delta:
-                parts.append("%s%+d 经验" % (name, delta))
+                parts.append("%s%+d %s" % (name, delta, exp_word))
         wallet = int((penalty or {}).get("wallet", 0) or 0)
         if wallet:
             currency = self.data.get("system", {}).get("currency", "币")
             parts.insert(0, "%+d %s" % (wallet, currency))
-        return "、".join(parts)
+        return (", " if i18n.is_english() else "、").join(parts)
 
     def _penalty_text(self, task: dict, applied: dict) -> str:
         """惩罚的一行说明；经验已经到底没扣动时给一句提示，别让记录看起来像没生效。"""
@@ -2130,8 +2163,10 @@ class SystemData:
         key = FEATURE_UNLOCK.get(feature)
         for i, q in enumerate(TUTORIAL_QUESTS):
             if q["key"] == key:
+                if i18n.is_english():
+                    return "Finish tutorial «%s» to unlock" % _t(q["title"])
                 return "完成新手任务「%s」后解锁" % q["title"]
-        return "还没有解锁"
+        return _t("还没有解锁")
 
     def mark_tutorial(self, key: str) -> bool:
         """记录"做了这件事"，只对当前进行中的那条生效。"""

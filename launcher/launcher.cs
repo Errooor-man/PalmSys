@@ -7,6 +7,19 @@ using System.Windows.Forms;
 
 static class Program
 {
+#if EN_BUILD
+    const string APP_NAME = "Palm System";
+    const bool English = true;
+#else
+    const string APP_NAME = "掌上系统";
+    const bool English = false;
+#endif
+
+    static string L(string zh, string en)
+    {
+        return English ? en : zh;
+    }
+
     [STAThread]
     static void Main(string[] args)
     {
@@ -23,8 +36,9 @@ static class Program
         string runPy = Path.Combine(dir, "run.pyw");
         if (!File.Exists(runPy))
         {
-            MessageBox.Show("找不到 run.pyw。\n请把本程序放回程序文件夹里再运行。",
-                            "掌上系统", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(L("找不到 run.pyw。\n请把本程序放回程序文件夹里再运行。",
+                              "run.pyw not found.\nPut this launcher back into the app folder."),
+                            APP_NAME, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
 
@@ -34,9 +48,11 @@ static class Program
         if (py == null) py = FindOnPath("python.exe");
         if (py == null || !File.Exists(py))
         {
-            MessageBox.Show("没找到 Python。\n请重新解压完整包（里面带 runtime 文件夹），\n"
-                            + "或者安装 Python 3.10+ 并勾选 Add python.exe to PATH。",
-                            "掌上系统", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(L("没找到 Python。\n请重新解压完整包（里面带 runtime 文件夹），\n"
+                              + "或者安装 Python 3.10+ 并勾选 Add python.exe to PATH。",
+                              "Python not found.\nRe-extract the full package (it ships a runtime folder),\n"
+                              + "or install Python 3.10+ and tick \"Add python.exe to PATH\"."),
+                            APP_NAME, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
 
@@ -51,8 +67,8 @@ static class Program
         }
         catch (Exception ex)
         {
-            MessageBox.Show("启动失败：" + ex.Message, "掌上系统",
-                            MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(L("启动失败：", "Failed to start: ") + ex.Message,
+                            APP_NAME, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 

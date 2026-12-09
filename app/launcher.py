@@ -12,7 +12,7 @@ import time
 import tkinter as tk
 import tkinter.font as tkfont
 
-from . import peak
+from . import i18n, peak
 from .pet import Pet, drag_anim
 from .winapi import work_area
 
@@ -376,6 +376,9 @@ class ToolButton:
     # ------------------------------------------------------------ 说话气泡
     def say(self, text: str, sub: str = "", hold: int = 4200) -> None:
         """小白冒一个气泡播报（比如这次拿到什么奖励），几秒后自动消失。"""
+        # 气泡是先量宽度再画，必须在入口就翻好，不然英文会被裁掉
+        text = i18n.T(text)
+        sub = i18n.T(sub) if sub else sub
         if not text:
             return
         t = self.t

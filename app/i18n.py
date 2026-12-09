@@ -1,0 +1,643 @@
+# -*- coding: utf-8 -*-
+"""界面语言：中文 / English。
+
+翻译表的 key 是**中文原文**，不是自造的 id —— 这样调用处几乎不用改：
+    T("任务")  ->  "Tasks"
+查不到的字符串原样返回，所以少翻译一条只是显示成中文，不会崩。
+
+Tk 控件在 `install_hooks()` 里统一包了一层（Label / Button / Radiobutton /
+Checkbutton / Menu / Canvas.create_text），页面里绝大多数文字会自动走翻译；
+需要在"先量尺寸再画"的地方（气泡、Tip）另行在入口处翻译。
+"""
+from __future__ import annotations
+
+import re
+
+#: 可选语言：(代码, 显示名)
+LANGUAGES = (("zh", "中文"), ("en", "English"))
+
+try:                                  # 构建英文版时由打包脚本改写这个文件
+    from . import _build_lang
+    DEFAULT_LANG = getattr(_build_lang, "DEFAULT_LANG", "zh")
+except Exception:                     # 源码运行时没有它 -> 中文
+    DEFAULT_LANG = "zh"
+
+_current = DEFAULT_LANG
+
+
+def language() -> str:
+    return _current
+
+
+def is_english() -> bool:
+    return _current == "en"
+
+
+def set_language(lang: str) -> None:
+    global _current
+    _current = lang if lang in ("zh", "en") else DEFAULT_LANG
+
+
+def language_label(lang: str) -> str:
+    for code, name in LANGUAGES:
+        if code == lang:
+            return name
+    return lang
+
+
+# ---------------------------------------------------------------- 静态翻译
+# 组织方式：页面骨架 / 按钮 / 设置 / 任务 / 成就 / 商店 / 便条 / 记录 / 新手 / 默认数据
+_EN: dict[str, str] = {
+    # ---- 导航 / 页面骨架（带全角空格的原文）
+    "概　览": "Overview", "任　务": "Tasks", "属　性": "Stats",
+    "商　店": "Shop", "物　品": "Items", "成　就": "Achievements",
+    "便　条": "Notes", "新　手": "Guide", "设　置": "Settings",
+    "概览": "Overview", "任　务": "Tasks", "任务": "Tasks",
+    "物品": "Items", "道具": "Items",
+    "签到 · 未解锁": "Check-in · locked", "签到 · 已解锁": "Check-in",
+    "签到": "Check-in", "未解锁": "Locked",
+    "经验": "exp", "失败": "Failed",
+    "奖励 ": "Reward ", "获得": "Got", "扣除": "Deducted",
+    "成　就": "Achievements", "成就": "Achievements",
+    "商　店": "Shop", "商店": "Shop",
+    "便　条": "Notes", "便条": "Notes",
+    "记　录": "Records", "记录": "Records",
+    "设　置": "Settings", "设置": "Settings",
+    "新　手": "Guide", "新手": "Guide", "新手任务": "Tutorial",
+    "属　性": "Stats", "属性": "Stats",
+    "今日任务": "Today", "今日完成": "Done today", "今日完成数": "Completed today",
+    "最近完成": "Recent", "最近结算": "Recent results",
+    "最近还没有结算过的任务": "No settled tasks yet",
+    "全部": "All", "未达成": "Locked", "已达成": "Unlocked",
+    "未完成": "Failed", "已完成": "Done", "已完成": "Done",
+    "每日": "Daily", "限时": "Timed", "特殊": "Special", "无尽": "Endless",
+    "全部属性": "All stats", "全部属性（按任务上勾选的）": "All stats (as checked on the task)",
+    "全部成就都达成了，厉害": "Every achievement unlocked. Impressive.",
+    "还没有达成的成就，继续加油": "No achievements unlocked yet. Keep going.",
+    "全部完成，去探索吧": "All done — go explore.",
+
+    # ---- 通用按钮 / 交互
+    "＋ 新任务": "+ New task", "＋ 新成就": "+ New achievement",
+    "＋ 新物品": "+ New item", "＋ 新属性": "+ New stat",
+    "＋ 新建便条": "+ New note", "＋ 新建分区": "+ New section",
+    "＋ 新建用户": "+ New user", "新任务": "New task",
+    "新建任务": "New task", "新建成就": "New achievement",
+    "新建物品": "New item", "新建商品": "New item",
+    "新建属性": "New stat", "新建分区": "New section",
+    "新建本地用户": "New local user", "新建用户": "New user",
+    "新建便条分区": "New note section", "新建商品分类": "New item category",
+    "添加": "Add", "增加": "Add", "新增": "Add", "保存": "Save",
+    "保存设定": "Save settings", "取消": "Cancel", "确定": "OK",
+    "关闭": "Close", "关闭面板": "Close panel", "返回": "Back",
+    "← 返回": "← Back", "删除": "Delete", "删": "Del", "编辑": "Edit",
+    "修改": "Edit", "复制": "Copy", "粘贴": "Paste", "打开": "Open",
+    "打开系统": "Open system", "开始": "Start", "完成": "Done",
+    "已完成 ": "Done ", "撤销": "Undo", "领取": "Claim",
+    "改为完成": "Mark done", "改为未完成": "Mark failed",
+    "放弃": "Give up", "放弃任务": "Give up task", "提前结算": "Settle now",
+    "提前结算？": "Settle now?", "去结算": "Settle",
+    "筛选": "Filter", "搜索": "Search", "全选": "Select all",
+    "展开 ▾": "Expand ▾", "收起 ▴": "Collapse ▴",
+    "使用": "Use", "兑换": "Redeem", "回收": "Sell", "丢弃": "Discard",
+    "丢弃物品": "Discard item", "回收物品": "Sell item",
+    "全收": "Collect all", "刷新": "Refresh", "修复": "Repair",
+    "更新": "Update", "升级": "Upgrade", "关于": "About",
+    "帮助": "Help", "教程": "Tutorial", "查看": "View", "更多": "More",
+    "确认": "Confirm", "可确认": "Ready to claim",
+    "今天已签到": "Checked in today", "今天还没签": "Not checked in yet",
+    "已签到 ✓": "Checked in ✓", "签到": "Check in",
+    "今天已经签过了，明天再来": "Already checked in today — come back tomorrow",
+    "提交": "Submit", "导入": "Import", "导出": "Export",
+    "导入档案": "Import profile", "导出系统档案": "Export profile",
+    "导入系统档案": "Import profile", "切换用户": "Switch user",
+    "切换类型": "Switch type", "打开数据文件夹": "Open data folder",
+    "以管理员身份运行": "Run as administrator",
+    "开机自动启动": "Start with Windows", "卸载": "Uninstall",
+    "卸载程序": "Uninstaller", "扫描本机软件": "Scan installed apps",
+    "扫描本机软件…": "Scan installed apps…", "整理桌面": "Tidy desktop",
+    "整理桌面 · 点一下": "Tidy desktop · click",
+    "显示桌面图标（救急）": "Show desktop icons (rescue)",
+    "重启资源管理器（修桌面卡顿）": "Restart Explorer (fix lag)",
+
+    # ---- 设置页
+    "页面外观": "Appearance", "背景颜色": "Background",
+    "浅色": "Light", "深色": "Dark", "科幻": "Sci-fi",
+    "字号": "Font size", "小": "Small", "中": "Medium", "大": "Large",
+    "语言 / Language": "Language",
+    "系统设定": "System settings", "系统类型": "System type",
+    "修仙": "Cultivation", "魔法": "Magic", "成长": "Growth",
+    "自定义": "Custom", "系统名称": "System name",
+    "货币名称": "Currency name", "用户称呼": "Your title",
+    "属性栏名": "Stats label", "本地用户": "Local user",
+    "数据与迁移": "Data & migration", "工具": "Tools",
+    "开发者介绍": "About the developer", "近": "Recent",
+    "自动奖励": "Auto rewards", "任务端开启": "Tasks on",
+    "成就端开启": "Achievements on",
+    "奖励等级": "Reward level", "新增奖励等级": "New reward level",
+    "奖励属性经验": "Stat exp reward", "奖励货币": "Currency reward",
+    "奖励物品": "Item reward", "失败惩罚": "Failure penalty",
+    "固定属性经验": "Fixed stat exp", "参与分配的属性": "Stats to include",
+    "简单": "Easy", "进阶": "Advanced", "困难": "Hard", "极难": "Extreme",
+    "奖励 / 惩罚": "Reward / penalty", "奖励": "Reward", "惩罚": "Penalty",
+    "奖励经验": "Exp reward", "扣除经验": "Exp penalty",
+    "发放经验": "Grant exp", "扣除": "Deduct", "固定": "Fixed",
+    "上限": "Max", "下限": "Min", "概率": "Chance", "数量": "Qty",
+    "名称": "Name", "价格": "Price", "分类": "Category",
+    "商品分类": "Category", "时间": "Time", "周期": "Period",
+    "周期(天)": "Period (days)", "截止时间": "Deadline",
+    "判定方式": "Completion mode", "自判断": "Manual",
+    "计时型": "Timer", "所需时间(分钟)": "Minutes",
+    "使用计时": "Timed use", "不计时": "No timer",
+    "条件": "Conditions", "完成条件": "Conditions",
+    "哪个任务": "Which task", "哪个属性": "Which stat",
+    "哪个物品": "Which item", "哪个成就": "Which achievement",
+    "完成某个任务": "Complete a task", "属性等级": "Stat level",
+    "使用物品": "Use an item", "今日完成数": "Completed today",
+    "叫法": "Tier names", "初始经验": "Starting exp",
+    "属性名在界面上的写法（": "How this stat is shown (",
+    "名字、货币都自己定": "Name and currency are yours",
+    "没有上限，点一次算一次": "No cap — one tap, one reward",
+
+    # ---- 任务页
+    "新建任务": "New task", "新增任务": "New task",
+    "任务名": "Task name", "说明": "Description",
+    "奖励 / 惩罚": "Reward / penalty", "奖励：": "Reward: ",
+    "到期": "Due", "已过期": "Expired", "剩余": "Left",
+    "今日": "Today", "本周": "This week", "本月": "This month",
+    "连续完成": "Streak", "完成次数": "Completed",
+    "任务失败": "Task failed", "任务相关": "Task related",
+    "全部任务": "All tasks", "没有任务": "No tasks yet",
+    "还没有任务，点右上角加一个": "No tasks yet — add one in the top right",
+    "新建或编辑一个任务": "Create or edit a task",
+    "删除任务": "Delete task", "放弃这个任务？": "Give up this task?",
+
+    # ---- 成就页
+    "成就名": "Achievement name", "成就相关": "Achievement related",
+    "新建或编辑一个成就": "Create or edit an achievement",
+    "删除成就": "Delete achievement",
+    "已获奖励：": "Earned: ", "还没有成就": "No achievements yet",
+    "一键达成（调试）": "Unlock all (debug)",
+
+    # ---- 商店页
+    "商品名": "Item name", "商品": "Item", "价格": "Price",
+    "使用效果：": "Effect: ", "使用效果：无（纯纪念品）": "Effect: none (souvenir)",
+    "商店里还没有物品": "The shop is empty",
+    "商店是空的，点右上角加点想买的东西":
+        "Shop is empty — add something in the top right",
+    "新建或编辑一个物品": "Create or edit an item",
+    "删除商品": "Delete item", "余额": "Balance",
+    "兑换 / 回收": "Redeem / sell", "兑换 / 回收": "Redeem / sell",
+
+    # ---- 便条页
+    "写一条便条": "Write a note", "写一条…": "Write something…",
+    "便条分区": "Note sections", "想法": "Ideas", "好句": "Quotes",
+    "知识点": "Knowledge", "系统小知识": "System tips",
+    "未分类": "Uncategorised", "便条没存下来": "Note was not saved",
+    "删除便条": "Delete note", "新建或编辑一个便条": "Create or edit a note",
+    "写一条便条 · %s": "Write a note · %s",
+    "先把便条拖进「便条」页再存": "Drop the note on the Notes page first",
+    "拖到「便条」页里才会粘成便条": "Drop it on the Notes page to keep it",
+    "便条 · 随机一条": "Notes · random one",
+    "还没有便条": "No notes yet",
+
+    # ---- 记录页
+    "最近 20 条": "Latest 20", "跳到日期…": "Jump to date…",
+    "共 %d 条记录": "%d records", "没有记录": "No records",
+    "把「最近动态」全部清空？": "Clear all recent activity?",
+
+    # ---- 新手 / 教程
+    "完成前面的任务后解锁": "Unlocked after earlier steps",
+    "完成所有新手任务": "Finish all tutorial steps",
+    "我是老手，直接跳过": "I'm experienced — skip",
+    "已跳过新手任务，全部功能解锁":
+        "Tutorial skipped — everything unlocked",
+    "新手任务已经全部完成了": "Tutorial complete",
+    "新手任务达成，去「新手」页领取":
+        "Tutorial step reached — claim it on the Guide page",
+    "可以在设置中修改你的系统设定哦":
+        "You can change these later in Settings",
+    "右键小白可以开启开机自动启动哦":
+        "Right-click the pet to start with Windows",
+    "可用键盘方向键的上下来滑动滚轮哦":
+        "Use the arrow keys to scroll the list",
+
+    # ---- 属性
+    "学识": "Knowledge", "体质": "Stamina", "魅力": "Charm",
+    "快乐": "Joy", "悟性": "Insight", "感知": "Perception",
+    "力量": "Strength", "敏捷": "Agility", "智力": "Intellect",
+    "初始经验": "Starting exp", "还没有属性": "No stats yet",
+    "新增属性": "New stat", "新建属性": "New stat",
+    "删除属性": "Delete stat", "属性名": "Stat name",
+    "已经有同名属性了": "A stat with that name already exists",
+
+    # ---- 默认数据：任务
+    "背 10 个单词": "Learn 10 words",
+    "每天十个，积少成多": "Ten a day adds up",
+    "力量训练": "Strength training",
+    "俯卧撑/深蹲，做到力竭为止": "Push-ups or squats until failure",
+    "专注45分钟": "Focus for 45 minutes",
+    "专注学45分钟或做45分钟工作": "Study or work with full focus for 45 minutes",
+    "规律作息": "Keep a regular schedule",
+    "早睡早起身体好": "Early to bed, early to rise",
+
+    # ---- 默认数据：成就
+    "背单词大王": "Vocabulary king",
+    "把背单词坚持成习惯": "Make vocabulary practice a habit",
+    "小赌怡情": "A little gamble",
+    "攒够钱": "Save up some money",
+    "大赌伤身": "Big gamble, real cost",
+    "刷10分钟手机": "Scroll your phone for 10 minutes",
+    "开心就好": "Just be happy",
+    "把一个个大目标化解为小任务完成了吧":
+        "Turn big goals into small wins",
+    "小炸鸡": "Fried chicken", "一杯奶茶": "Milk tea",
+    "小货币袋": "Small coin bag", "大货币袋": "Big coin bag",
+
+    # ---- 默认数据：物品
+    "使用效果": "Effect", "使用需计时 %d 分钟": "Takes %d minutes to use",
+    "小炸鸡": "Fried chicken", "一杯奶茶": "Milk tea",
+    "刷题": "Practice questions", "背单词": "Vocabulary",
+    "看电影": "Watch a movie", "打游戏": "Play games",
+    "睡觉": "Sleep", "散步": "Take a walk",
+
+    # ---- 默认：货币 / 系统名
+    "金币": "Coins", "货币": "coins", "系统币": "System coins", "灵石": "Spirit stones", "魔力结晶": "Mana crystals",
+    "修仙系统": "Cultivation system", "成长系统": "Growth system",
+    "宿主": "Host", "我的系统": "My system",
+    "任务奖励自动创建": "Auto-created by a task reward",
+
+    # ---- 默认：属性层级
+    "凡阶": "Mortal", "黄阶": "Yellow", "玄阶": "Mystic",
+    "地阶": "Earth", "天阶": "Heaven", "神阶": "Divine",
+    "见习": "Novice", "初等": "Basic", "高等": "Advanced",
+    "魔导": "Mage", "通玄": "Arcane", "神诣": "Transcendent",
+    "普通": "Common", "精良": "Fine", "卓越": "Superb",
+    "史诗": "Epic", "传奇": "Legendary", "不朽": "Immortal",
+
+    # ---- 对话框
+    "注册本地用户": "Create local user",
+    "进度会记在这个用户名下，换电脑拷走 data 就行":
+        "Your progress is stored under this name. Copy data\\ to move it.",
+    "先起个名字": "Enter a name first", "名字不能为空": "Name cannot be empty",
+    "选择颜色": "Pick a colour", "选择颜色…": "Pick a colour…",
+    "更换颜色…": "Change colour…",
+    "输入内容": "Enter text", "提示": "Notice", "注意": "Warning",
+    "教程": "Tutorial", "关于掌上系统": "About Palm System",
+    "掌上系统": "Palm System", "掌上系统.lnk": "Palm System.lnk",
+    "关于掌上系统": "About Palm System",
+
+    # ---- 托盘 / 小白 / 分区
+    "分区": "Section", "新建分区": "New section", "删除分区": "Delete section",
+    "删除此分区…": "Delete this section…", "分区菜单": "Section menu",
+    "从分区移除": "Remove from section", "拖出去": "Drag out",
+    "从边缘取回": "Pull back in", "写到哪个分区？": "Which section?",
+    "分区里的便条会一起改名": "Notes in this section get renamed too",
+    "从头开始": "Start over", "空分区": "Empty section",
+    "个软件": "apps", "整理一次桌面": "Tidy the desktop",
+    "临时露出桌面": "Peek at desktop", "关闭面板": "Close panel",
+    "开着掌上系统时自动隐藏任务栏": "Hide the taskbar while tidying",
+    "整理时自动隐藏任务栏": "Hide the taskbar while tidying",
+    "整理时隐藏任务栏": "Hide the taskbar while tidying",
+    "没有找到任何软件": "No apps found",
+    "扫描完成": "Scan finished", "扫描失败": "Scan failed",
+    "打不开这个文件": "Cannot open this file",
+    "打不开文件夹": "Cannot open this folder",
+    "打开所在文件夹": "Open containing folder",
+    "打开文件所在位置": "Open file location",
+    "复制文件路径": "Copy file path", "复制图片路径": "Copy image path",
+    "复制图片": "Copy image", "复制失败了": "Copy failed",
+
+    # ---- 底部状态 / 常见提示
+    "已经用完了": "Already used", "已经达成过了": "Already unlocked",
+    "已结算": "Settled", "已获奖励：": "Earned: ",
+    "扣了：": "Deducted: ", "获得：": "Gained: ",
+    "没有奖励": "no reward", "没有惩罚": "no penalty",
+    "奖励： ": "Reward: ", "奖励：": "Reward: ",
+    "余额 %d %s": "Balance %d %s",
+    "升级": "Level up", "达到 %d 层": "reached tier %d",
+    "称号": "Title", "宿主！": "Host!",
+    "恭喜宿主！": "Congratulations!",
+    "欢迎，%s": "Welcome, %s",
+    "已跳过": "Skipped", "跳过": "Skip",
+    "数据与迁移": "Data & migration",
+    "导入档案": "Import profile", "导出当前档案…": "Export current profile…",
+    "导入失败": "Import failed", "导出失败": "Export failed",
+    "共 %d 个用户": "%d users",
+    "累计完成": "Completed", "清空": "Clear", "查看记录": "View records",
+    "每日签到": "Daily check-in", "现在签到": "Check in now",
+    "物品栏": "Inventory", "多选": "Multi-select", "设定": "Settings",
+    "计时器": "Timer", "暂停": "Pause", "分": "min", "秒": "sec",
+    "待解锁": "Locked", "重置": "Reset", "＋ 写一条": "+ Write",
+    "自动分配奖励": "Auto rewards",
+    "关闭自动分配奖励": "Turn off auto rewards",
+    "还没有记录，完成一个任务就会有":
+        "No records yet — finish a task and one will appear.",
+    "还没有完成记录，去完成任务吧":
+        "No completed tasks yet — go finish one.",
+    "还没有物品。完成任务、或在商店兑换，都会放进这里":
+        "No items yet. Task rewards and shop redemptions land here.",
+    "勾选的分区里还没有便条，换个勾选或点右上角写一条":
+        "No notes in the checked sections — pick another or write one.",
+    "开启后，新建任务 / 成就时不用自己填奖励，只要选一个奖励等级，完成后按等级随机发放。":
+        "When on, new tasks/achievements just pick a reward level instead of a custom reward.",
+    "所有数据都在程序目录的 data\\ 里，":
+        "Everything lives in data\\ next to the program —",
+    "把整个文件夹拷走 = 迁移到另一台电脑，用户和系统都会跟着走。":
+        "copy that folder and the user plus system move with it.",
+    "到点会响一声，小白也会被吓一跳":
+        "It beeps when time is up — even the pet jumps.",
+    "切换后立即生效；已经建好的任务 / 便条保留原文":
+        "Applies immediately; existing tasks/notes keep their original text.",
+    "✅ 已经检测到啦，点右边「完成」":
+        "✅ Detected — hit “Done” on the right.",
+    "⏳ 还没检测到，去做一次吧": "⏳ Not detected yet — go do it once.",
+    "热爱生活的西瓜": "LivelyMelon",
+    "，一颗会敲键盘的西瓜": ", a watermelon that codes",
+    "版本号": "Version",
+    "🔒 编辑签到奖励…": "🔒 Edit check-in rewards…",
+    "🔒 ＋ 新商品": "🔒 + New item",
+
+    # ---- 预设（系统名 / 称呼 / 属性栏 / 属性）
+    "修仙系统": "Cultivation system", "魔法系统": "Magic system",
+    "成长系统": "Growth system", "我的系统": "My system",
+    "道友": "Fellow cultivator", "法师": "Mage",
+    "道行": "Cultivation", "魔纹": "Sigils", "属性": "Stats",
+    "精神": "Spirit", "悟性": "Insight", "气运": "Fortune",
+    "魔力": "Mana", "社交": "Social", "魅力": "Charm",
+    "灵力": "Spirit power", "意志": "Willpower",
+    "我": "Me", "还没有解锁": "Not unlocked yet",
+
+    # ---- 新手任务标题 / 说明
+    "整理一次桌面": "Tidy your desktop once",
+    "系统的自动分类不准确时，就自己将零散的软件归类分类吧":
+        "When auto-sorting guesses wrong, drag apps into the right section yourself.",
+    "修改一次系统设定": "Change your system settings once",
+    "每个人都有自己憧憬的系统，去设置处设定独属于你的系统吧":
+        "Everyone pictures their own system — make it yours in Settings.",
+    "更换一次背景": "Change the background once",
+    "高级的体验往往是简洁的": "Great experiences are usually simple.",
+    "新增或编辑一个属性": "Add or edit a stat",
+    "创建一个独特的属性然后提升它吧": "Create a stat of your own and level it up.",
+    "新增或编辑一个任务": "Add or edit a task",
+    "新增或编辑一个物品": "Add or edit an item",
+    "有了货币总得有可以兑换的东西吧，不过记得价格要合理呀，不然本系统就罢工啦":
+        "Coins need something to buy — just keep the prices sane or the system goes on strike.",
+    "新增或编辑一个成就": "Add or edit an achievement",
+    "完成一个个或古怪或困难或有趣的成就，回头看，正是这些经历构成了你！":
+        "Finish odd, hard or fun achievements — looking back, they are what made you.",
+    "新增或编辑一个便条": "Add or edit a note",
+    "记下你转瞬而逝的奇思妙想、或某一句激励你很久的话，也可以是最近新收获的小知识点（win+shift+s可快速截图）":
+        "Capture a fleeting idea, a line that keeps you going, or a small thing you just learned (Win+Shift+S to screenshot).",
+    "修改一次签到奖品": "Edit a check-in reward once",
+    "每日签到能抽到什么，也可以由你说了算":
+        "What the daily check-in rolls is up to you too.",
+
+    # ---- 功能解锁名
+    "更换系统设定": "Change system settings", "更换背景": "Change background",
+    "新增属性": "Add stats", "新增任务": "Add tasks",
+    "新增物品": "Add items", "新增成就": "Add achievements",
+    "修改签到奖品": "Edit check-in rewards",
+
+    # ---- 默认便条
+    "少年有梦，不应止于心动，更应付之行动":
+        "Dreams are not for the heart alone — act on them.",
+    "既然选择了远方，便只顾风雨兼程":
+        "Once you choose a far destination, you just keep walking.",
+    "好景难遇，如你一般": "Rare scenery, rare people — like you.",
+    "种一棵树最好的时间是十年前，其次是现在":
+        "The best time to plant a tree was ten years ago; the next best is now.",
+    "日日行，不怕千万里": "Walk every day and ten thousand miles is nothing.",
+    "再勇敢一点": "Be a little braver.",
+    "一以贯之的努力，不得懈怠的人生":
+        "Steady effort, a life without slack.",
+    "可以在设置中的记录中查看所有做过的事情":
+        "Settings → Records keeps everything you have done.",
+    "右键小白可以开启开机自动启动哦":
+        "Right-click the pet to start with Windows.",
+    "可以在便条中新增多个分区，如：a的知识点、b的知识点、菜谱等":
+        "You can add note sections like \"A's notes\", \"Recipes\" and so on.",
+    "可用键盘方向键的上下来滑动滚轮哦":
+        "Use the arrow keys to scroll the list.",
+    "你可以根据自己的情况对初始任务进行编辑或添加新任务。其实，你才是自己的系统":
+        "Edit the starter tasks or add your own. In the end, you are the system.",
+
+    # ---- 默认商店
+    "热量换热量": "Calories for calories.",
+    "美味Ψ(￣∀￣)Ψ": "Delicious Ψ(￣∀￣)Ψ",
+    "小手机真好玩": "Phones are so fun.",
+    "来场酣畅淋漓的K歌吧！": "Time for a proper karaoke session!",
+    "美食": "Food", "休闲": "Leisure", "特殊": "Special",
+    "KTV唱歌": "Karaoke night", "KTV": "Karaoke",
+    "文字 / 文档": "Text / docs", "影音": "Media", "学习": "Study",
+
+    # ---- 默认成就
+    "玩会手机冷静一下吧": "Play on your phone and cool down.",
+    "玩的时候认真玩": "When you play, play for real.",
+    "初出茅庐": "First steps",
+    "一代大侠初出茅庐": "A hero takes the first step",
+    "恭喜宿主探索完本系统的所有功能^(*￣(oo)￣)^，接下来的旅途我会与你一起向前的！":
+        "You have explored every feature. I will be with you for the rest of the journey!",
+}
+
+# ---------------------------------------------------------------- 动态句子
+# 这些是"拼出来的"句子（带变量），用正则整体替换，r"..." 里用 \1 \2 引用分组。
+_RULES = [
+    # 成就条件（带 ○ / ✓ 前缀）
+    (re.compile(r"^([○✓]) 完成任务「(.+?)」×(\d+)$"),
+     r"\1 Complete task «\2» ×\3"),
+    (re.compile(r"^([○✓]) 使用「(.+?)」×(\d+)$"), r"\1 Use «\2» ×\3"),
+    (re.compile(r"^([○✓]) 「(.+?)」达到 (\d+) 层$"),
+     r"\1 Stat «\2» reaches tier \3"),
+    (re.compile(r"^([○✓]) 今日完成 (\d+) 个任务$"),
+     r"\1 Complete \2 task(s) today"),
+    (re.compile(r"^([○✓]) (.+?)数达到 (\d+)$"), r"\1 \2 balance reaches \3"),
+    # 商店效果 / 奖励
+    (re.compile(r"^使用效果：(.+)$"), r"Effect: \1"),
+    (re.compile(r"^奖励：(.+)$"), r"Reward: \1"),
+    (re.compile(r"^奖励等级（(\d+) 个：(.+)）$"), r"Reward levels (\1: \2)"),
+    (re.compile(r"^签到奖励：(.+)$"), r"Check-in rewards: \1"),
+    (re.compile(r"^累计签到 (\d+) 天 · 连续 (\d+) 天 · 今天还没签$"),
+     r"Checked in \1 days · streak \2 · not yet today"),
+    (re.compile(r"^累计签到 (\d+) 天 · 连续 (\d+) 天$"),
+     r"Checked in \1 days · streak \2"),
+    (re.compile(r"^第 (\d+) 步 · (.+)$"), r"Step \1 · \2"),
+    (re.compile(r"^当前：(.+)$"), r"Current: \1"),
+    (re.compile(r"^目录：(.+)$"), r"Folder: \1"),
+    (re.compile(r"^共 (\d+) 件$"), r"\1 items"),
+    (re.compile(r"^共 (\d+) 条记录$"), r"\1 records"),
+    (re.compile(r"^共 (\d+) 条$"), r"\1 entries"),
+    (re.compile(r"^已达成 (\d+) / (\d+)$"), r"Unlocked \1 / \2"),
+    (re.compile(r"^共 (\d+) 个用户$"), r"\1 user(s)"),
+    # 便条 / 商店分区上的数量
+    (re.compile(r"^想法 (\d+)$"), r"Ideas \1"),
+    (re.compile(r"^好句 (\d+)$"), r"Quotes \1"),
+    (re.compile(r"^知识点 (\d+)$"), r"Knowledge \1"),
+    (re.compile(r"^系统小知识 (\d+)$"), r"Tips \1"),
+    (re.compile(r"^美食 (\d+)$"), r"Food \1"),
+    (re.compile(r"^休闲 (\d+)$"), r"Leisure \1"),
+    (re.compile(r"^特殊 (\d+)$"), r"Special \1"),
+    (re.compile(r"^购物 (\d+)$"), r"Shopping \1"),
+    # 引导按钮上的小红点：新　手 ●
+    (re.compile(r"^(新[　 ]?手) ●$"), r"Guide ●"),
+    # 分类按钮上的数量：全部 4 / 每日 3 / 限时 0 / 特殊 0 / 无尽 1
+    (re.compile(r"^全部 (\d+)$"), r"All \1"),
+    (re.compile(r"^每日 (\d+)$"), r"Daily \1"),
+    (re.compile(r"^限时 (\d+)$"), r"Timed \1"),
+    (re.compile(r"^特殊 (\d+)$"), r"Special \1"),
+    (re.compile(r"^无尽 (\d+)$"), r"Endless \1"),
+    (re.compile(r"^未达成 (\d+)$"), r"Locked \1"),
+    (re.compile(r"^已达成 (\d+)$"), r"Unlocked \1"),
+    # 倒计时：每 1 天 · 2026-12-09 23:59 · 剩 3 小时
+    (re.compile(r"^每 (\d+) 天 · (.+) · 剩 (\d+) 小时$"),
+     r"Every \1 day · \2 · \3h left"),
+    (re.compile(r"^每 (\d+) 天 · (.+) · 剩 (\d+) 分钟$"),
+     r"Every \1 day · \2 · \3m left"),
+    (re.compile(r"^每 (\d+) 天 · (.+)$"), r"Every \1 day · \2"),
+    (re.compile(r"^剩 (\d+) 小时$"), r"\1h left"),
+    (re.compile(r"^剩 (\d+) 分钟$"), r"\1m left"),
+    (re.compile(r"^剩余 (\d{2}):(\d{2})$"), r"\1:\2 left"),
+    (re.compile(r"^计时 (\d+) 分钟$"), r"Timer \1 min"),
+    (re.compile(r"^使用需计时 (\d+) 分钟$"), r"Use takes \1 min"),
+    (re.compile(r"^开始计时 (\d+) 分钟$"), r"Started a \1 minute timer"),
+    (re.compile(r"^已完成 (\d+) 次$"), r"Done \1 times"),
+    (re.compile(r"^(\d+) / (\d+)$"), r"\1 / \2"),
+    (re.compile(r"^奖励 \+(\d+) (.+)$"), r"Reward +\1 \2"),
+    (re.compile(r"^失败 (.+)$"), r"Penalty \1"),
+    (re.compile(r"^余额 (-?\d+) (.+)$"), r"Balance \1 \2"),
+    (re.compile(r"^欢迎，(.+)$"), r"Welcome, \1"),
+    (re.compile(r"^完成任务「(.+?)」：(.+)$"), r"Task completed «\1»: \2"),
+    (re.compile(r"^完成任务「(.+?)」$"), r"Task completed «\1»"),
+    (re.compile(r"^「(.+?)」完成，奖励 (.+)$"), r"«\1» done — reward: \2"),
+    (re.compile(r"^「(.+?)」完成$"), r"«\1» done"),
+    (re.compile(r"^任务「(.+?)」失败了：(.+)$"), r"Task «\1» failed: \2"),
+    (re.compile(r"^任务「(.+?)」失败了$"), r"Task «\1» failed"),
+    (re.compile(r"^任务「(.+?)」补记为完成：(.+)$"), r"Task «\1» marked done: \2"),
+    (re.compile(r"^任务「(.+?)」补记为完成$"), r"Task «\1» marked done"),
+    (re.compile(r"^任务「(.+?)」改记为未完成：(.+)$"), r"Task «\1» marked failed: \2"),
+    (re.compile(r"^任务「(.+?)」改记为未完成$"), r"Task «\1» marked failed"),
+    (re.compile(r"^撤销了「(.+?)」的一次结算$"), r"Undid one settlement of «\1»"),
+    (re.compile(r"^已撤销：(.+)$"), r"Undone: \1"),
+    (re.compile(r"^已改为完成：(.+)$"), r"Marked done: \1"),
+    (re.compile(r"^已改为未完成：(.+)$"), r"Marked failed: \1"),
+    (re.compile(r"^「(.+?)」(.+?) 这一轮没完成，扣(.+)$"),
+     r"«\1» missed the \2 round — deducted \3"),
+    (re.compile(r"^限时任务「(.+?)」已过期：(.+)$"),
+     r"Timed task «\1» expired: \2"),
+    (re.compile(r"^限时任务「(.+?)」已过期$"), r"Timed task «\1» expired"),
+    (re.compile(r"^限时任务「(.+?)」过期未完成，已扣(.+)$"),
+     r"Timed task «\1» expired — deducted \2"),
+    (re.compile(r"^限时任务「(.+?)」已到期，移出任务列表$"),
+     r"Timed task «\1» expired and was removed from the list"),
+    (re.compile(r"^达成成就「(.+?)」：(.+)$"), r"Achievement «\1» unlocked: \2"),
+    (re.compile(r"^达成成就「(.+?)」$"), r"Achievement «\1» unlocked"),
+    (re.compile(r"^属性「(.+?)」升到第 (\d+) 层$"),
+     r"Stat «\1» reached tier \2"),
+    (re.compile(r"^属性「(.+?)」从第 (\d+) 层升级为第 (\d+) 层$"),
+     r"Stat «\1» went from tier \2 to \3"),
+    (re.compile(r"^使用「(.+?)」：(.+)$"), r"Used «\1»: \2"),
+    (re.compile(r"^使用「(.+?)」$"), r"Used «\1»"),
+    (re.compile(r"^使用「(.+?)」×(\d+)$"), r"Used «\1» ×\2"),
+    (re.compile(r"^兑换「(.+?)」，花费 (\d+)$"), r"Redeemed «\1» for \2"),
+    (re.compile(r"^删除「(.+?)」$"), r"Delete «\1»"),
+    (re.compile(r"^(.+?)×(\d+)$"), r"\1×\2"),
+    (re.compile(r"^(.+?) · (\d+) 个\.?软件$"), r"\1 · \2 apps"),
+    (re.compile(r"^(.+?) · 空分区$"), r"\1 · empty"),
+    (re.compile(r"^「(.+?)」$"), r"«\1»"),
+    (re.compile(r"^\+(\d+) (.+)$"), r"+\1 \2"),
+    (re.compile(r"^(.+?)\+(\d+) 经验$"), r"\1 +\2 exp"),
+    (re.compile(r"^(.+?)-(\d+) 经验$"), r"\1 -\2 exp"),
+]
+
+
+def T(text):
+    """把一句中文（或已经拼好的中文句子）翻成当前语言；翻不了就原样返回。"""
+    if _current == "zh" or not isinstance(text, str) or not text:
+        return text
+    hit = _EN.get(text)
+    if hit is not None:
+        return hit
+    for rx, rep in _RULES:
+        if rx.match(text):
+            return rx.sub(rep, text)
+    return text
+
+
+# ---------------------------------------------------------------- Tk 钩子
+_HOOKED = False
+
+
+def install_hooks() -> None:
+    """给 Tk 控件加一层翻译（只加一次）。
+
+    页面里大量文字是以 `text="…"` 交给 Label / Button 的，统一在这里翻，
+    省得逐个改调用点；菜单项和 Canvas 上的文字同理。
+    """
+    global _HOOKED
+    if _HOOKED:
+        return
+    _HOOKED = True
+    import tkinter as tk
+
+    def wrap_widget(cls):
+        orig = cls.__init__
+
+        def init(self, *args, **kwargs):
+            val = kwargs.get("text")
+            if isinstance(val, str) and val:
+                kwargs["text"] = T(val)
+            orig(self, *args, **kwargs)
+
+        cls.__init__ = init
+
+    for cls in (tk.Label, tk.Button, tk.Radiobutton, tk.Checkbutton,
+                tk.Menubutton, tk.LabelFrame, tk.Message):
+        try:
+            wrap_widget(cls)
+        except Exception:
+            pass
+        # 很多地方是建好控件后再 configure(text=...)，这里也顺带翻一下
+        for name in ("configure", "config"):
+            if not hasattr(cls, name):
+                continue
+            orig_cfg = getattr(cls, name)
+
+            def make_cfg(orig_cfg):
+                def cfg(self, *args, **kwargs):
+                    val = kwargs.get("text")
+                    if isinstance(val, str) and val:
+                        kwargs["text"] = T(val)
+                    return orig_cfg(self, *args, **kwargs)
+                return cfg
+
+            try:
+                setattr(cls, name, make_cfg(orig_cfg))
+            except Exception:
+                pass
+
+    # 菜单项文字
+    for name in ("add_command", "add_cascade", "add_radiobutton",
+                 "add_checkbutton", "add_separator"):
+        if not hasattr(tk.Menu, name):
+            continue
+        orig = getattr(tk.Menu, name)
+
+        def make(orig):
+            def add(self, *args, **kwargs):
+                for key in ("label", "command_label"):
+                    if isinstance(kwargs.get(key), str):
+                        kwargs[key] = T(kwargs[key])
+                return orig(self, *args, **kwargs)
+            return add
+
+        setattr(tk.Menu, name, make(orig))
+
+    # Canvas 上的文字（对话框标题/提示、气泡等）
+    orig_text = tk.Canvas.create_text
+
+    def create_text(self, *args, **kwargs):
+        val = kwargs.get("text")
+        if isinstance(val, str) and val:
+            kwargs["text"] = T(val)
+        return orig_text(self, *args, **kwargs)
+
+    tk.Canvas.create_text = create_text

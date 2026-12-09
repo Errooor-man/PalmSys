@@ -12,7 +12,7 @@ import tkinter as tk
 import tkinter.font as tkfont
 from tkinter import messagebox
 
-from . import dialogs, icons, scanner, winapi
+from . import dialogs, i18n, icons, scanner, winapi
 from .dock import Dock
 from .launcher import ToolButton
 from .panel import Panel
@@ -23,7 +23,7 @@ from .theme import Theme
 from .widgets import Tip, wrap
 
 APP_NAME = "掌上系统"
-APP_VERSION = "0.3.5"
+APP_VERSION = "0.4.0"
 AUTOSTART_NAME = "DesktopPartitionManager"
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
@@ -50,7 +50,7 @@ class Manager:
 
         self.root = tk.Tk()
         self.root.withdraw()
-        self.root.title(APP_NAME)
+        self.root.title(i18n.T(APP_NAME))
         self.work = winapi.work_area()
 
         first_run = not os.path.exists(config_path)
@@ -64,6 +64,13 @@ class Manager:
         self.system_page = None
         _user = self.users.active()
         self.sysdata = self.users.load_system(_user["id"]) if _user else None
+
+        # 界面语言：档案里存着，没有就用构建期默认（英文安装包默认 en）
+        _lang = i18n.DEFAULT_LANG
+        if self.sysdata is not None:
+            _lang = (self.sysdata.system or {}).get("language") or _lang
+        i18n.set_language(_lang)
+        i18n.install_hooks()
 
         self._guard = 0.0
         self._prev_down = False
@@ -134,6 +141,27 @@ class Manager:
         if getattr(self, "_pending_welcome", False):
             self._pending_welcome = False
             self.root.after(300, self._first_run_setup)
+
+    def set_app_language(self, lang: str) -> None:
+        """切换界面语言：改 i18n、存档案、重建系统页面。"""
+        i18n.set_language(lang)
+        if self.sysdata is not None:
+            self.sysdata.system["language"] = i18n.language()
+            try:
+                self.sysdata.save()
+            except Exception:
+                pass
+        page = self.system_page
+        if page is not None:
+            try:
+                page.show(page.tab)
+            except Exception:
+                pass
+        try:
+            self.toast("语言 / Language: %s" % i18n.language_label(
+                i18n.language()))
+        except Exception:
+            pass
 
     def reload_user(self) -> None:
         u = self.users.active()

@@ -19,12 +19,26 @@ using Microsoft.Win32;
 
 static class Program
 {
+#if EN_BUILD
+    internal const bool English = true;
+    const string APP_NAME = "Palm System";
+    const string UNINSTALL_KEY =
+        "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Palm System";
+#else
+    internal const bool English = false;
     const string APP_NAME = "掌上系统";
-    const string PAYLOAD = "payload.zip";
-    //: 版本号（改版本就改这里；和 app/manager.py 的 APP_VERSION 保持一致）
-    const string APP_VERSION = "0.3.5";
     const string UNINSTALL_KEY =
         "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\掌上系统";
+#endif
+    const string PAYLOAD = "payload.zip";
+    //: 版本号（改版本就改这里；和 app/manager.py 的 APP_VERSION 保持一致）
+    const string APP_VERSION = "0.4.0";
+
+    /// <summary>中英文案：安装程序分中文版 / 英文版编译（/define:EN_BUILD）。</summary>
+    internal static string L(string zh, string en)
+    {
+        return English ? en : zh;
+    }
 
     static string TargetDir = "";
     static bool Silent = false;
@@ -137,7 +151,7 @@ static class Program
 
         public InstallerForm()
         {
-            Text = APP_NAME + " 安装程序";
+            Text = L(APP_NAME + " 安装程序", APP_NAME + " Setup");
             ClientSize = new Size(520, 294);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterScreen;
@@ -156,14 +170,15 @@ static class Program
             Controls.Add(title);
 
             Label ver = new Label();
-            ver.Text = "版本 " + APP_VERSION;
+            ver.Text = L("版本 ", "Version ") + APP_VERSION;
             ver.ForeColor = Color.FromArgb(120, 170, 200);
             ver.AutoSize = true;
             ver.Location = new Point(150, 32);
             Controls.Add(ver);
 
             Label sub = new Label();
-            sub.Text = "装到下面这个目录，会在桌面创建快捷方式，装完直接启动。";
+            sub.Text = L("装到下面这个目录，会在桌面创建快捷方式，装完直接启动。",
+                         "Installs into the folder below, adds a desktop shortcut and starts right after.");
             sub.ForeColor = Color.FromArgb(160, 200, 225);
             sub.AutoSize = true;
             sub.Location = new Point(26, 58);
@@ -178,10 +193,13 @@ static class Program
             if (prevDir != null)
             {
                 note.Text = prevVer.Length > 0
-                    ? "检测到已安装 " + prevVer + " → 将升级到 " + APP_VERSION +
-                      "（用户进度不会动）"
-                    : "检测到已安装，将就地升级到 " + APP_VERSION +
-                      "（用户进度不会动）";
+                    ? L("检测到已安装 ", "Found installed ") + prevVer +
+                      L(" → 将升级到 ", " → will upgrade to ") + APP_VERSION +
+                      L("（用户进度不会动）", " (your progress is kept)")
+                    : L("检测到已安装，将就地升级到 ",
+                        "Found an existing install; will upgrade to ") +
+                      APP_VERSION + L("（用户进度不会动）",
+                                      " (your progress is kept)");
             }
             else
             {
@@ -190,7 +208,7 @@ static class Program
             Controls.Add(note);
 
             Label lbl = new Label();
-            lbl.Text = "安装位置";
+            lbl.Text = L("安装位置", "Install location");
             lbl.AutoSize = true;
             lbl.Location = new Point(26, 110);
             Controls.Add(lbl);
@@ -203,14 +221,14 @@ static class Program
             pathBox.BorderStyle = BorderStyle.FixedSingle;
             Controls.Add(pathBox);
 
-            browse.Text = "浏览…";
+            browse.Text = L("浏览…", "Browse…");
             browse.Location = new Point(414, 131);
             browse.Width = 80;
             browse.Click += delegate
             {
                 using (FolderBrowserDialog dlg = new FolderBrowserDialog())
                 {
-                    dlg.Description = "选择安装目录";
+                    dlg.Description = L("选择安装目录", "Choose install folder");
                     if (dlg.ShowDialog() == DialogResult.OK)
                         pathBox.Text = Path.Combine(dlg.SelectedPath, APP_NAME);
                 }
@@ -223,19 +241,19 @@ static class Program
             bar.Style = ProgressBarStyle.Continuous;
             Controls.Add(bar);
 
-            status.Text = "点「开始安装」";
+            status.Text = L("点「开始安装」", "Click Install to start");
             status.AutoSize = true;
             status.ForeColor = Color.FromArgb(160, 200, 225);
             status.Location = new Point(26, 194);
             Controls.Add(status);
 
-            install.Text = "开始安装";
+            install.Text = L("开始安装", "Install");
             install.Location = new Point(330, 236);
             install.Width = 80;
             install.Click += delegate { DoInstall(); };
             Controls.Add(install);
 
-            cancel.Text = "取消";
+            cancel.Text = L("取消", "Cancel");
             cancel.Location = new Point(416, 236);
             cancel.Width = 78;
             cancel.Click += delegate { Close(); };
@@ -259,11 +277,12 @@ static class Program
                     }
                     Application.DoEvents();
                 });
-                status.Text = "安装完成，正在启动…";
+                status.Text = L("安装完成，正在启动…", "Installed — starting…");
                 Application.DoEvents();
                 if (!NoRun) Launch();
                 if (Warnings.Count > 0)
-                    MessageBox.Show("安装完成，但有几点请注意：\n\n" +
+                    MessageBox.Show(L("安装完成，但有几点请注意：\n\n",
+                                    "Installed, but please check:\n\n") +
                                     string.Join("\n", Warnings.ToArray()),
                                     APP_NAME, MessageBoxButtons.OK,
                                     MessageBoxIcon.Warning);
@@ -271,7 +290,7 @@ static class Program
             }
             catch (Exception ex)
             {
-                MessageBox.Show("安装失败：" + ex.Message, APP_NAME,
+                MessageBox.Show(L("安装失败：", "Install failed: ") + ex.Message, APP_NAME,
                                 MessageBoxButtons.OK, MessageBoxIcon.Error);
                 install.Enabled = true;
                 browse.Enabled = true;
@@ -288,14 +307,18 @@ static class Program
     static void Install(Action<int, string> progress)
     {
         if (TargetDir.Length == 0)
-            throw new Exception("安装目录不能为空");
+            throw new Exception(L("安装目录不能为空",
+                                 "Install folder cannot be empty"));
         Directory.CreateDirectory(TargetDir);
 
-        Report(progress, 1, "关闭正在运行的掌上系统…");
+        Report(progress, 1, L("关闭正在运行的掌上系统…",
+                                 "Closing the running app…"));
         int closed = CloseRunning(TargetDir);
         bool upgrade = File.Exists(Path.Combine(TargetDir, "启动.exe"));
 
-        Report(progress, 2, upgrade ? "解压文件…（升级安装）" : "解压文件…");
+        Report(progress, 2, upgrade
+                ? L("解压文件…（升级安装）", "Extracting… (upgrade)")
+                : L("解压文件…", "Extracting…"));
         string payload = Path.Combine(Path.GetTempPath(),
             "zhangshang-" + Guid.NewGuid().ToString("N") + ".zip");
         try
@@ -303,7 +326,9 @@ static class Program
             Assembly asm = Assembly.GetExecutingAssembly();
             using (Stream src = asm.GetManifestResourceStream(PAYLOAD))
             {
-                if (src == null) throw new Exception("安装包里找不到程序文件");
+                if (src == null) throw new Exception(
+                        L("安装包里找不到程序文件",
+                          "Program files not found in the package"));
                 using (FileStream dst = File.Create(payload))
                 {
                     byte[] buf = new byte[81920];
@@ -314,12 +339,12 @@ static class Program
                         dst.Write(buf, 0, n);
                         total += n;
                         Report(progress, 2 + (int)(total * 40L / Math.Max(1L, size)),
-                               "解压文件…");
+                               L("解压文件…", "Extracting…"));
                     }
                 }
             }
 
-            Report(progress, 46, "写入文件…");
+            Report(progress, 46, L("写入文件…", "Writing files…"));
             using (ZipArchive zip = ZipFile.OpenRead(payload))
             {
                 int done = 0, all = Math.Max(1, zip.Entries.Count);
@@ -341,13 +366,14 @@ static class Program
                         catch (Exception ex)
                         {
                             // 单个文件被占用（比如旧版没关干净）时不中断整个安装
-                            Warnings.Add("写入 " + name + " 失败：" + ex.Message);
+                            Warnings.Add(L("写入 ", "Failed to write ") + name +
+                                         L(" 失败：", ": ") + ex.Message);
                         }
                     }
                     done++;
                     if (done % 40 == 0 || done == all)
                         Report(progress, 46 + (int)(done * 34L / all),
-                               "写入文件… " + done + "/" + all);
+                               L("写入文件… ", "Writing files… ") + done + "/" + all);
                 }
             }
         }
@@ -358,7 +384,7 @@ static class Program
 
         if (!NoShortcut)
         {
-            Report(progress, 84, "创建快捷方式…");
+            Report(progress, 84, L("创建快捷方式…", "Creating shortcuts…"));
             try
             {
                 string exe = Path.Combine(TargetDir, "启动.exe");
@@ -371,14 +397,16 @@ static class Program
                 Directory.CreateDirectory(startMenu);
                 CreateShortcut(Path.Combine(startMenu, APP_NAME + ".lnk"),
                                exe, TargetDir, icon, APP_NAME);
-                CreateShortcut(Path.Combine(startMenu, "卸载 " + APP_NAME + ".lnk"),
+                CreateShortcut(Path.Combine(startMenu,
+                               L("卸载 ", "Uninstall ") + APP_NAME + ".lnk"),
                                Path.Combine(TargetDir, "卸载.exe"), TargetDir,
-                               icon, "卸载 " + APP_NAME);
+                               icon, L("卸载 ", "Uninstall ") + APP_NAME);
             }
-            catch (Exception ex) { Warnings.Add("创建快捷方式失败：" + ex.Message); }
+            catch (Exception ex) { Warnings.Add(
+                L("创建快捷方式失败：", "Failed to create shortcut: ") + ex.Message); }
         }
 
-        Report(progress, 92, "登记卸载信息…");
+        Report(progress, 92, L("登记卸载信息…", "Registering uninstaller…"));
         try
         {
             using (RegistryKey k = Registry.CurrentUser.CreateSubKey(UNINSTALL_KEY))
@@ -393,9 +421,10 @@ static class Program
                 k.SetValue("NoRepair", 1, RegistryValueKind.DWord);
             }
         }
-        catch (Exception ex) { Warnings.Add("登记卸载信息失败：" + ex.Message); }
+        catch (Exception ex) { Warnings.Add(
+                L("登记卸载信息失败：", "Failed to register uninstaller: ") + ex.Message); }
 
-        Report(progress, 100, "完成");
+        Report(progress, 100, L("完成", "Done"));
     }
 
     static void CreateShortcut(string lnk, string target, string workdir,

@@ -9,7 +9,22 @@ using Microsoft.Win32;
 
 static class Program
 {
+#if EN_BUILD
+    internal const bool English = true;
+    const string APP_NAME = "Palm System";
+    const string UNINSTALL_KEY =
+        "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Palm System";
+#else
+    internal const bool English = false;
     const string APP_NAME = "掌上系统";
+    const string UNINSTALL_KEY =
+        "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\掌上系统";
+#endif
+
+    internal static string L(string zh, string en)
+    {
+        return English ? en : zh;
+    }
 
     [STAThread]
     static void Main(string[] args)
@@ -25,9 +40,11 @@ static class Program
         if (!silent)
         {
             DialogResult r = MessageBox.Show(
-                "确定卸载「" + APP_NAME + "」吗？\n\n" + dir + "\n\n" +
-                "（data 目录里的你的任务/便条也会一起删掉）",
-                "卸载 " + APP_NAME, MessageBoxButtons.OKCancel,
+                L("确定卸载「", "Uninstall «") + APP_NAME + L("」吗？", "»?") +
+                "\n\n" + dir + "\n\n" +
+                L("（data 目录里的你的任务/便条也会一起删掉）",
+                  "(your tasks and notes in data\\ will be deleted too)"),
+                L("卸载 ", "Uninstall ") + APP_NAME, MessageBoxButtons.OKCancel,
                 MessageBoxIcon.Question);
             if (r != DialogResult.OK) return;
         }
@@ -35,10 +52,10 @@ static class Program
         try
         {
             using (RegistryKey k = Registry.CurrentUser.OpenSubKey(
-                "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\掌上系统", true))
+                UNINSTALL_KEY, true))
             {
                 if (k != null) Registry.CurrentUser.DeleteSubKeyTree(
-                    "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\掌上系统", false);
+                    UNINSTALL_KEY, false);
             }
         }
         catch { }
@@ -48,7 +65,8 @@ static class Program
         string startMenu = Path.Combine(Environment.GetFolderPath(
             Environment.SpecialFolder.Programs), APP_NAME);
         RemoveShortcut(Path.Combine(startMenu, APP_NAME + ".lnk"));
-        RemoveShortcut(Path.Combine(startMenu, "卸载 " + APP_NAME + ".lnk"));
+        RemoveShortcut(Path.Combine(startMenu,
+            L("卸载 ", "Uninstall ") + APP_NAME + ".lnk"));
         try { if (Directory.Exists(startMenu)) Directory.Delete(startMenu, true); }
         catch { }
 
