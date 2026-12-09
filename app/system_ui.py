@@ -129,6 +129,9 @@ def fmt_attrs(attrs: dict) -> str:
 def fmt_item_effects(item: dict, currency: str = "币") -> str:
     """物品效果：货币（固定/随机）+ 属性经验（固定/随机）。"""
     parts = []
+    en = i18n.is_english()
+    exp_w = "exp" if en else "经验"
+    rnd_w = " (random)" if en else "（随机）"
     try:
         wallet = int(item.get("wallet", 0) or 0)
     except Exception:
@@ -142,15 +145,13 @@ def fmt_item_effects(item: dict, currency: str = "币") -> str:
         except Exception:
             lo = hi = 0
         if hi or lo:
-            parts.append("%s +%d~%d（随机）" % (currency, min(lo, hi), max(lo, hi)))
+            parts.append("%s +%d~%d%s" % (currency, min(lo, hi),
+                                          max(lo, hi), rnd_w))
     for k, v in (item.get("effects") or {}).items():
         try:
-            parts.append("%s%+d 经验" % (k, int(v)))
+            parts.append("%s%+d %s" % (k, int(v), exp_w))
         except Exception:
             continue
-    en = i18n.is_english()
-    exp_w = "exp" if en else "经验"
-    rnd_w = " (random)" if en else "（随机）"
     for k, pair in (item.get("random") or {}).items():
         try:
             parts.append("%s +%d~%d %s%s" % (k, int(pair[0]), int(pair[1]),
@@ -164,7 +165,8 @@ def fmt_item_effects(item: dict, currency: str = "币") -> str:
             bits.append("%s×%d %.1f%%" % (d.get("name", "?"),
                                           int(d.get("qty", 1) or 1),
                                           float(d.get("pct", 0) or 0)))
-        parts.append("随机获得：" + "、".join(bits))
+        parts.append(("Random drops: " if en else "随机获得：")
+                     + (", " if en else "、").join(bits))
     if item.get("timer"):
         mins = int(item.get("timer_minutes", 25) or 25)
         parts.append(("Takes %d minutes to use" if en
@@ -2776,7 +2778,7 @@ class NoteSectionPanel:
         self.title_text = "商品分类" if self.kind == "shop" else "便条分区"
         self.hint_text = ("点一行切换分类；按住 ⋮⋮ 上下拖可以换顺序"
                           if self.kind == "shop"
-                          else "点一行切换分区；按住 ⋮⋮ 上下拖可以换顺序")
+                          else i18n.T("点一行切换分区；按住 ⋮⋮ 上下拖可以换顺序"))
         self._rows = []
         self._drag = None
         self._target = None
@@ -3811,7 +3813,8 @@ class SystemPage:
         self.bg_item = cv.create_image(0, 0, image=bg, anchor="nw")
 
         # 标题
-        self.title_id = cv.create_text(t.S(28), t.S(34), anchor="w", text="掌上系统",
+        self.title_id = cv.create_text(t.S(28), t.S(34), anchor="w",
+                                       text=i18n.T("掌上系统"),
                                        font=(t.font_family, -t.S(21), "bold"),
                                        fill=FG)
         self.sub_id = cv.create_text(t.S(28), t.S(58), anchor="w", text="",
@@ -4319,7 +4322,7 @@ class SystemPage:
 
     def _refresh_header(self):
         s = self.data.system
-        self.cv.itemconfigure(self.title_id, text="掌上系统")
+        self.cv.itemconfigure(self.title_id, text=i18n.T("掌上系统"))
         user = self.data.data["user"].get("name", "我")
         wallet = self.data.wallet
         self.cv.itemconfigure(
@@ -4349,11 +4352,14 @@ class SystemPage:
         except Exception:
             done = False
         if not unlocked:
-            text = "签到 · 未解锁"
+            text = i18n.T("签到 · 未解锁")
         else:
-            text = "已签到 ✓" if done else "每日签到"
-        wpx = t.S(76)
-        if not unlocked:
+            text = i18n.T("已签到 ✓") if done else i18n.T("每日签到")
+        # 按实际文字量宽度：英文比中文长，写死宽度会把标题压掉/截断
+        try:
+            f = tkfont.Font(font=(t.font_family, -t.S(10), "bold"))
+            wpx = f.measure(text) + t.S(24)
+        except Exception:
             wpx = t.S(88)
         hpx = t.S(24)
         color = OKC if done else (ACCENT if unlocked else DIM)
@@ -4363,7 +4369,13 @@ class SystemPage:
         except Exception:
             return
         self._checkin_img = img
-        x, y = t.S(132), t.S(33)          # 「系统页面」标题右边，不压字
+        # 标题右边：按标题实际宽度算，英文标题变宽也不会被签到按钮压住
+        try:
+            tf = tkfont.Font(font=t.f_title)
+            x = t.S(28) + tf.measure(i18n.T("掌上系统")) + t.S(14)
+        except Exception:
+            x = t.S(132)
+        y = t.S(33)
         rect = self.cv.create_image(x, y, image=img, anchor="w")
         txt = self.cv.create_text(x + wpx // 2, y, text=text, fill="#ffffff",
                                   justify="center",
@@ -6850,9 +6862,15 @@ class SystemPage:
         head_row = tk.Frame(arbox, bg=CARD)
         head_row.pack(fill="x", pady=(0, t.S(2)))
         names = " / ".join(lv.get("name", "") for lv in self.data.auto_levels())
-        self._label(head_row, "奖励等级（%d 个：%s）"
-                     % (len(self.data.auto_levels()), names), 10, TEXT_MID).pack(
-            side="left")
+        if i18n.is_english():
+            head_text = "Reward levels (%d: %s)" % (
+                len(self.data.auto_levels()),
+                " / ".join(i18n.T(n) for n in
+                           [lv.get("name", "") for lv in self.data.auto_levels()]))
+        else:
+            head_text = "奖励等级（%d 个：%s）" % (
+                len(self.data.auto_levels()), names)
+        self._label(head_row, head_text, 10, TEXT_MID).pack(side="left")
         self._button(head_row, "收起 ▴" if expanded else "展开 ▾",
                      self.toggle_auto_levels, "ghost").pack(side="right")
         self._auto_levels_box = None
@@ -6921,9 +6939,10 @@ class SystemPage:
                       highlightthickness=0, takefocus=0,
                       padx=t.S(14), pady=t.S(2)).pack(side="left",
                                                       padx=t.S(4))
-        self._label(frow, "（当前：%s）" % dict(
-            (k, lb) for k, lb, _f in system.FONT_SIZES).get(cur_size, "小"),
-            9, DIM).pack(side="left", padx=t.S(8))
+        cur_label = dict(
+            (k, lb) for k, lb, _f in system.FONT_SIZES).get(cur_size, "小")
+        self._label(frow, i18n.T("（当前：%s）" % i18n.T(cur_label)),
+                    9, DIM).pack(side="left", padx=t.S(8))
 
         # 开发者介绍
         self._label(box, "开发者介绍", 13, FG, True, bg=BG).pack(
@@ -6933,8 +6952,10 @@ class SystemPage:
         devbox.pack(fill="x", padx=t.S(16), pady=t.S(12))
         devrow = tk.Frame(devbox, bg=CARD)
         devrow.pack(anchor="w")
-        self._label(devrow, "热爱生活的西瓜", 11, TEXT, True).pack(side="left")
-        self._label(devrow, "，一颗会敲键盘的西瓜", 11, TEXT_MID).pack(side="left")
+        self._label(devrow, "热爱生活的西瓜", 11, TEXT, True).pack(
+            side="left", padx=0)
+        self._label(devrow, "，一颗会敲键盘的西瓜", 11, TEXT_MID).pack(
+            side="left", padx=0)
 
         # 版本号
         self._label(box, "版本号", 13, FG, True, bg=BG).pack(

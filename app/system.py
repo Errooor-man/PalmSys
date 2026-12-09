@@ -176,6 +176,19 @@ def _default_tasks(shop: list | None = None, currency: str = "金币") -> list:
 #: 便条分区（初始就这四个，用户可以自己加）
 NOTE_SECTIONS = ("想法", "好句", "知识点", "系统小知识")
 
+#: 旧版英文安装把默认分区名存成了英文，这里映射回中文常量（显示时再翻译）
+_SECTION_ALIASES = {
+    "Ideas": "想法",
+    "Quotes": "好句",
+    "Knowledge": "知识点",
+    "System tips": "系统小知识",
+}
+
+
+def _canon_section(name: str) -> str:
+    text = str(name or "").strip()
+    return _SECTION_ALIASES.get(text, text)
+
 #: 货币可以是负数（欠债），最低到 -100
 WALLET_MIN = -100
 
@@ -342,21 +355,21 @@ def _default_achievements(tasks: list, shop: list | None = None,
 def _default_notes() -> list:
     """新用户的初始便条：[(正文, 分区), …]。"""
     return [
-        (_t("少年有梦，不应止于心动，更应付之行动"), _t("好句")),
-        (_t("既然选择了远方，便只顾风雨兼程"), _t("好句")),
-        (_t("好景难遇，如你一般"), _t("好句")),
-        (_t("种一棵树最好的时间是十年前，其次是现在"), _t("好句")),
-        (_t("日日行，不怕千万里"), _t("好句")),
-        (_t("再勇敢一点"), _t("好句")),
-        (_t("一以贯之的努力，不得懈怠的人生"), _t("好句")),
-        (_t("可以在设置中的记录中查看所有做过的事情"), _t("系统小知识")),
-        (_t("可以在设置中修改你的系统设定哦"), _t("系统小知识")),
-        (_t("右键小白可以开启开机自动启动哦"), _t("系统小知识")),
+        (_t("少年有梦，不应止于心动，更应付之行动"), "好句"),
+        (_t("既然选择了远方，便只顾风雨兼程"), "好句"),
+        (_t("好景难遇，如你一般"), "好句"),
+        (_t("种一棵树最好的时间是十年前，其次是现在"), "好句"),
+        (_t("日日行，不怕千万里"), "好句"),
+        (_t("再勇敢一点"), "好句"),
+        (_t("一以贯之的努力，不得懈怠的人生"), "好句"),
+        (_t("可以在设置中的记录中查看所有做过的事情"), "系统小知识"),
+        (_t("可以在设置中修改你的系统设定哦"), "系统小知识"),
+        (_t("右键小白可以开启开机自动启动哦"), "系统小知识"),
         (_t("可以在便条中新增多个分区，如：a的知识点、b的知识点、菜谱等"),
-         _t("系统小知识")),
-        (_t("可用键盘方向键的上下来滑动滚轮哦"), _t("系统小知识")),
+         "系统小知识"),
+        (_t("可用键盘方向键的上下来滑动滚轮哦"), "系统小知识"),
         (_t("你可以根据自己的情况对初始任务进行编辑或添加新任务。"
-            "其实，你才是自己的系统"), _t("系统小知识")),
+            "其实，你才是自己的系统"), "系统小知识"),
     ]
 
 
@@ -2366,18 +2379,18 @@ class SystemData:
 
     def note_section(self, file: str) -> str:
         """这条便条属于哪个分区，老便条默认算「想法」。"""
-        name = (self._read_note_meta(file).get("section") or "").strip()
+        name = _canon_section(self._read_note_meta(file).get("section"))
         return name or NOTE_SECTIONS[0]
 
     def note_sections(self) -> list:
-        """所有分区：存在档案里，第一次用的时候给内置的三个。"""
+        """所有分区：存在档案里，第一次用的时候给内置的四个。"""
         cur = self.data.get("note_sections")
         if not isinstance(cur, list) or not cur:
             cur = list(NOTE_SECTIONS)
             self.data["note_sections"] = cur
         out = []
         for name in cur:
-            text = str(name or "").strip()
+            text = _canon_section(name)
             if text and text not in out:
                 out.append(text)
         return out

@@ -108,7 +108,7 @@ _EN: dict[str, str] = {
     "已签到 ✓": "Checked in ✓", "签到": "Check in",
     "今天已经签过了，明天再来": "Already checked in today — come back tomorrow",
     "提交": "Submit", "导入": "Import", "导出": "Export",
-    "导入档案": "Import profile", "导出系统档案": "Export profile",
+    "导入档案": "Import profile", "导入档案…": "Import profile…", "导出系统档案": "Export profile",
     "导入系统档案": "Import profile", "切换用户": "Switch user",
     "切换类型": "Switch type", "打开数据文件夹": "Open data folder",
     "以管理员身份运行": "Run as administrator",
@@ -320,13 +320,13 @@ _EN: dict[str, str] = {
     "欢迎，%s": "Welcome, %s",
     "已跳过": "Skipped", "跳过": "Skip",
     "数据与迁移": "Data & migration",
-    "导入档案": "Import profile", "导出当前档案…": "Export current profile…",
+    "导入档案": "Import profile", "导入档案…": "Import profile…", "导出当前档案…": "Export current profile…",
     "导入失败": "Import failed", "导出失败": "Export failed",
     "共 %d 个用户": "%d users",
     "累计完成": "Completed", "清空": "Clear", "查看记录": "View records",
     "每日签到": "Daily check-in", "现在签到": "Check in now",
     "物品栏": "Inventory", "多选": "Multi-select", "设定": "Settings",
-    "计时器": "Timer", "暂停": "Pause", "分": "min", "秒": "sec",
+    "计时器": "Timer", "暂停": "Pause", "时": "h", "分": "min", "秒": "sec",
     "待解锁": "Locked", "重置": "Reset", "＋ 写一条": "+ Write",
     "自动分配奖励": "Auto rewards",
     "关闭自动分配奖励": "Turn off auto rewards",
@@ -340,6 +340,9 @@ _EN: dict[str, str] = {
         "No notes in the checked sections — pick another or write one.",
     "开启后，新建任务 / 成就时不用自己填奖励，只要选一个奖励等级，完成后按等级随机发放。":
         "When on, new tasks/achievements just pick a reward level instead of a custom reward.",
+    "物品：每件按自己的概率独立判定（可以同时中好几个，也可以都不中）；属性 / 货币：在自己设的区间里随机取一个数，负数就是惩罚。":
+        "Items: each rolls independently (several or none can hit). Stats/currency: a random "
+        "number in your range — a negative number is a penalty.",
     "所有数据都在程序目录的 data\\ 里，":
         "Everything lives in data\\ next to the program —",
     "把整个文件夹拷走 = 迁移到另一台电脑，用户和系统都会跟着走。":
@@ -352,7 +355,20 @@ _EN: dict[str, str] = {
         "✅ Detected — hit “Done” on the right.",
     "⏳ 还没检测到，去做一次吧": "⏳ Not detected yet — go do it once.",
     "热爱生活的西瓜": "LivelyMelon",
-    "，一颗会敲键盘的西瓜": ", a watermelon that codes",
+    "，一颗会敲键盘的西瓜": ", a typing melon",
+    "从注册以来完成的任务、签到、成就都记在这里，按时间由新到老。":
+        "Everything you finish after signing up — tasks, check-ins, achievements — "
+        "newest first.",
+    "编辑签到奖励…": "Edit check-in rewards…",
+    "点一行切换分区；按住 ⋮⋮ 上下拖可以换顺序":
+        "Click a row to switch sections; drag the ⋮⋮ handle to reorder.",
+    "＋ 新增": "+ Add", "＋ 新建": "+ New",
+    "（当前：小）": "(current: Small)", "（当前：中）": "(current: Medium)",
+    "（当前：大）": "(current: Large)",
+    "已选 %d 条": "%d selected",
+    "随机获得：": "Random drops: ",
+    "商品分类": "Item categories", "便条分区": "Note sections",
+    "全部 13": "All 13",
     "版本号": "Version",
     "🔒 编辑签到奖励…": "🔒 Edit check-in rewards…",
     "🔒 ＋ 新商品": "🔒 + New item",
@@ -462,6 +478,7 @@ _RULES = [
      r"Checked in \1 days · streak \2"),
     (re.compile(r"^第 (\d+) 步 · (.+)$"), r"Step \1 · \2"),
     (re.compile(r"^当前：(.+)$"), r"Current: \1"),
+    (re.compile(r"^（当前：(.*)）$"), r"(current: \1)"),
     (re.compile(r"^目录：(.+)$"), r"Folder: \1"),
     (re.compile(r"^共 (\d+) 件$"), r"\1 items"),
     (re.compile(r"^共 (\d+) 条记录$"), r"\1 records"),
@@ -549,6 +566,9 @@ _RULES = [
 ]
 
 
+_COUNT_RX = re.compile(r"^(.+?)[\s\u3000]+(\d+)$")
+
+
 def T(text):
     """把一句中文（或已经拼好的中文句子）翻成当前语言；翻不了就原样返回。"""
     if _current == "zh" or not isinstance(text, str) or not text:
@@ -556,6 +576,12 @@ def T(text):
     hit = _EN.get(text)
     if hit is not None:
         return hit
+    # 「想法   0」「全部 13」这种「名字 + 数量」：拆开翻名字（空格数量不敏感）
+    m = _COUNT_RX.match(text)
+    if m:
+        name = _EN.get(m.group(1))
+        if name is not None:
+            return "%s %s" % (name, m.group(2))
     for rx, rep in _RULES:
         if rx.match(text):
             return rx.sub(rep, text)
