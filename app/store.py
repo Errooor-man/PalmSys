@@ -7,15 +7,26 @@ import json
 import os
 import time
 
+#: 默认分区（name 的中文原文；英文版在建档时换成英文，见 default_partitions()）
 DEFAULT_PARTITIONS = [
-    {"name": "办公", "color": 0},
-    {"name": "设计", "color": 1},
-    {"name": "开发", "color": 2},
-    {"name": "工具", "color": 3},
-    {"name": "影音", "color": 4},
-    {"name": "游戏", "color": 5},
-    {"name": "学习", "color": 6},
+    {"name": "办公", "color": 0, "name_en": "Office"},
+    {"name": "设计", "color": 1, "name_en": "Design"},
+    {"name": "开发", "color": 2, "name_en": "Development"},
+    {"name": "工具", "color": 3, "name_en": "Tools"},
+    {"name": "影音", "color": 4, "name_en": "Media"},
+    {"name": "游戏", "color": 5, "name_en": "Games"},
+    {"name": "学习", "color": 6, "name_en": "Study"},
 ]
+
+
+def default_partitions() -> list:
+    """新用户的默认分区；英文版直接用英文名。"""
+    from . import i18n
+    out = []
+    for item in DEFAULT_PARTITIONS:
+        name = item["name_en"] if i18n.is_english() else item["name"]
+        out.append({"name": name, "color": item["color"]})
+    return out
 
 
 def _pid(name: str, used: set) -> str:
@@ -60,7 +71,7 @@ class Store:
     def _default(self) -> dict:
         used: set = set()
         parts = []
-        for item in DEFAULT_PARTITIONS:
+        for item in default_partitions():
             parts.append({
                 "id": _pid(item["name"], used),
                 "name": item["name"],

@@ -9,6 +9,22 @@
 - 英文界面（分支 `feature/i18n-en`）
 - macOS 版本（分支 `feature/macos`）
 
+## [0.4.3] - 2026-12-09
+
+### 修复（英文版继续补翻 + 分类归位）
+- **签到按钮右移**：徽标位置改用标题文字的实际 `bbox` 计算，`Palm System` 不再被压住。
+- **商店初始物品没分类**：分类也走了「存档即翻译」的老问题（物品存成 `Food`，内置分类还是 `美食`，
+  各分类计数全是 0）。现在物品按中文分类常量入库、显示时翻译，并加了 `Food→美食` 等别名映射；
+  实测 `All 6 / Food 2 / Leisure 2 / Shopping 0 / Special 2`。
+- **`购物` 未翻译**：补上分类词条与「名字 + 数量」的通用翻译（空格数量不敏感）。
+- **最近完成面板的小字提示**：`The last 10 task results. You can undo one …`。
+- **小白的悬浮气泡**：`Tidy desktop · click` / `Restore desktop · click`、
+  `桌面已清空，再点一次圆钮还原`、`已归入 N 个软件`；
+  时段名英文版改为 **peak time / idle time**（原「梁文峰时间 / 梁文谷时间」），
+  价格 `full price / half price`，整句 `Current: idle time · half price`。
+- **各个小球的气泡**：默认分区名按语言生成（`Office / Design / Development / Tools / Media / Games / Study`），
+  已有中文分区名在英文界面也会翻译；提示变成 `Office · 5 apps` / `Games · empty`。
+
 ## [0.4.2] - 2026-12-09
 
 ### 修复（英文版漏翻 / 数据归属）
@@ -182,6 +198,7 @@
 - 静默安装参数：`/S /DIR=… /NORUN /NOSHORTCUT`
 
 [未发布]: https://example.com/compare
+[0.4.3]: https://example.com/releases/tag/v0.4.3
 [0.4.2]: https://example.com/releases/tag/v0.4.2
 [0.4.1]: https://example.com/releases/tag/v0.4.1
 [0.4.0]: https://example.com/releases/tag/v0.4.0

@@ -234,6 +234,19 @@ def level_label(preset: str, level) -> str:
 #: 物品分类（初始就这四个，新建商品时在下拉里选）
 ITEM_CATEGORIES = ("美食", "休闲", "购物", "特殊")
 
+#: 旧英文安装把默认分类存成了英文，这里映射回中文（显示时再翻译）
+_CATEGORY_ALIASES = {
+    "Food": "美食",
+    "Leisure": "休闲",
+    "Shopping": "购物",
+    "Special": "特殊",
+}
+
+
+def _canon_category(name: str) -> str:
+    text = str(name or "").strip()
+    return _CATEGORY_ALIASES.get(text, text)
+
 
 def _default_shop(currency: str = "金币", attrs=()) -> list:
     """初始商品。attrs 是当前预设的属性名，没的属性就不加效果。"""
@@ -262,19 +275,19 @@ def _default_shop(currency: str = "金币", attrs=()) -> list:
                 if size == "小" else "鼓鼓囊囊的一大袋%s" % cur)
 
     return [
-        item(_t("一杯奶茶"), 10, _t("热量换热量"), _t("美食"),
+        item(_t("一杯奶茶"), 10, _t("热量换热量"), "美食",
              effects={_t("快乐"): 3, _t("体质"): -2}),
-        item(_t("小炸鸡"), 10, "美味Ψ(￣∀￣)Ψ", _t("美食"),
+        item(_t("小炸鸡"), 10, "美味Ψ(￣∀￣)Ψ", "美食",
              effects={_t("快乐"): 2, _t("体质"): -1, _t("魅力"): -1}),
-        item(_t("刷10分钟手机"), 10, _t("小手机真好玩"), _t("休闲"),
+        item(_t("刷10分钟手机"), 10, _t("小手机真好玩"), "休闲",
              random={_t("快乐"): [0, 2]}, timer=True, minutes=10),
-        item(_t("KTV唱歌"), 30, _t("来场酣畅淋漓的K歌吧！"), _t("休闲"),
+        item(_t("KTV唱歌"), 30, _t("来场酣畅淋漓的K歌吧！"), "休闲",
              random={_t("快乐"): [1, 5]}),
         item(_bag_name("小", currency), 5,
-             bag_desc("小", currency), _t("特殊"),
+             bag_desc("小", currency), "特殊",
              random={_t("快乐"): [0, 2]}, wallet_random=[0, 9]),
         item(_bag_name("大", currency), 50,
-             bag_desc("大", currency), _t("特殊"),
+             bag_desc("大", currency), "特殊",
              random={_t("快乐"): [2, 6]}, wallet_random=[0, 90]),
     ]
 
@@ -1754,7 +1767,7 @@ class SystemData:
             self.data["shop_sections"] = cur
         out = []
         for name in cur:
-            text = str(name or "").strip()
+            text = _canon_category(name)
             if text and text not in out:
                 out.append(text)
         return out

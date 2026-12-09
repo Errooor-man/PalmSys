@@ -4369,12 +4369,12 @@ class SystemPage:
         except Exception:
             return
         self._checkin_img = img
-        # 标题右边：按标题实际宽度算，英文标题变宽也不会被签到按钮压住
+        # 标题右边：直接量标题文字的实际 bbox（比估算字体宽度更准）
         try:
-            tf = tkfont.Font(font=t.f_title)
-            x = t.S(28) + tf.measure(i18n.T("掌上系统")) + t.S(14)
+            box = self.cv.bbox(self.title_id)
+            x = (box[2] if box else t.S(120)) + t.S(14)
         except Exception:
-            x = t.S(132)
+            x = t.S(150)
         y = t.S(33)
         rect = self.cv.create_image(x, y, image=img, anchor="w")
         txt = self.cv.create_text(x + wpx // 2, y, text=text, fill="#ffffff",
