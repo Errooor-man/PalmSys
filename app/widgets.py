@@ -5,6 +5,7 @@ from __future__ import annotations
 import tkinter as tk
 import tkinter.font as tkfont
 
+from . import i18n
 from . import png, raster
 
 
@@ -74,6 +75,8 @@ class Tip:
 
     def show(self, text: str, x: int, y: int, sub: str = ""):
         self._pending = None
+        text = i18n.T(text)
+        sub = i18n.T(sub) if sub else sub
         if not text:
             return
         self._ensure()

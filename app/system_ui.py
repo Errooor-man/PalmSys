@@ -17,7 +17,7 @@ from tkinter import messagebox
 
 from .winapi import work_area, DropCatcher
 from . import dialogs
-from . import noteimg
+from . import i18n, noteimg
 from . import system
 from .manager import APP_VERSION
 
@@ -148,9 +148,13 @@ def fmt_item_effects(item: dict, currency: str = "币") -> str:
             parts.append("%s%+d 经验" % (k, int(v)))
         except Exception:
             continue
+    en = i18n.is_english()
+    exp_w = "exp" if en else "经验"
+    rnd_w = " (random)" if en else "（随机）"
     for k, pair in (item.get("random") or {}).items():
         try:
-            parts.append("%s +%d~%d 经验（随机）" % (k, int(pair[0]), int(pair[1])))
+            parts.append("%s +%d~%d %s%s" % (k, int(pair[0]), int(pair[1]),
+                                             exp_w, rnd_w))
         except Exception:
             continue
     drops = item.get("drops") or []
@@ -162,12 +166,18 @@ def fmt_item_effects(item: dict, currency: str = "币") -> str:
                                           float(d.get("pct", 0) or 0)))
         parts.append("随机获得：" + "、".join(bits))
     if item.get("timer"):
-        parts.append("使用需计时 %d 分钟" % int(item.get("timer_minutes", 25) or 25))
-    return "、".join(parts)
+        mins = int(item.get("timer_minutes", 25) or 25)
+        parts.append(("Takes %d minutes to use" if en
+                      else "使用需计时 %d 分钟") % mins)
+    return (", " if en else "、").join(parts)
 
 
 def fmt_reward(reward: dict, currency: str) -> str:
     bits = []
+    en = i18n.is_english()
+    exp_word = "exp" if en else "经验"
+    rnd = " (random)" if en else "（随机）"
+    none = "none" if en else "无"
     w = int((reward or {}).get("wallet", 0) or 0)
     if w:
         bits.append("%+d %s" % (w, currency))
@@ -178,20 +188,21 @@ def fmt_reward(reward: dict, currency: str) -> str:
         except Exception:
             lo = hi = 0
         if hi or lo:
-            bits.append("%s +%d~%d（随机）" % (currency, min(lo, hi), max(lo, hi)))
+            bits.append("%s +%d~%d%s" % (currency, min(lo, hi), max(lo, hi), rnd))
     a = fmt_attrs((reward or {}).get("attrs") or {})
     if a:
-        bits.append(a + " 经验")
+        bits.append(a + " " + exp_word)
     for name, rng in ((reward or {}).get("attrs_random") or {}).items():
         try:
             lo, hi = int(rng[0]), int(rng[1])
         except Exception:
             continue
-        bits.append("%s +%d~%d 经验（随机）" % (name, min(lo, hi), max(lo, hi)))
+        bits.append("%s +%d~%d %s%s" % (name, min(lo, hi), max(lo, hi),
+                                       exp_word, rnd))
     for it in (reward or {}).get("items") or []:
         if it.get("name"):
             bits.append("%s×%d" % (it["name"], int(it.get("qty", 1) or 1)))
-    return " / ".join(bits) or "无"
+    return " / ".join(bits) or none
 
 
 _CN = "零一二三四五六七八九十"
@@ -4598,6 +4609,14 @@ class SystemPage:
             except Exception:
                 pass
 
+    def set_language(self, code: str) -> None:
+        """切换语言：交给 manager 存盘并重建页面。"""
+        try:
+            self.app.set_app_language(code)
+        except Exception:
+            i18n.set_language(code)
+        self.show("settings")
+
     def _tab_tasks(self):
         t = self.t
         bar = tk.Frame(self.content, bg=BG)
@@ -4861,7 +4880,12 @@ class SystemPage:
             reward = fmt_reward(task.get("reward") or {},
                                 self.data.system.get("currency", "币"))
         penalty = fmt_attrs((task.get("penalty") or {}).get("attrs") or {})
-        tip = "奖励 " + reward + (("　失败 " + penalty + " 经验") if penalty else "")
+        if i18n.is_english():
+            tip = "Reward " + reward + ((", penalty " + penalty + " exp")
+                                        if penalty else "")
+        else:
+            tip = "奖励 " + reward + (("　失败 " + penalty + " 经验")
+                                      if penalty else "")
         self._label(card, tip, 9, TEXT_DIM).pack(anchor="w", padx=t.S(14),
                                                   pady=(0, t.S(8)))
         return card
@@ -5169,7 +5193,7 @@ class SystemPage:
         self._label(bar, "%d / %d" % (min(idx, total), total), 10, DIM,
                     bg=BG).pack(side="left", padx=t.S(10))
         if idx < total:
-            self._label(bar, "当前：%s" % system.TUTORIAL_QUESTS[idx]["title"],
+            self._label(bar, "当前：%s" % i18n.T(system.TUTORIAL_QUESTS[idx]["title"]),
                         10, ACCENT, bg=BG).pack(side="left", padx=t.S(6))
             self._button(bar, "我是老手，直接跳过", self.skip_tutorial,
                          "ghost").pack(side="right")
@@ -5193,7 +5217,7 @@ class SystemPage:
             color = OKC if done else (ACCENT if current else DIM)
             tk.Label(row, text=mark, bg=CARD, fg=color,
                      font=self._font(12, True)).pack(side="left")
-            self._label(row, "第 %d 步 · %s" % (i + 1, quest["title"]), 12,
+            self._label(row, "第 %d 步 · %s" % (i + 1, i18n.T(quest["title"])), 12,
                         TEXT if not locked else DIM, True).pack(
                 side="left", padx=t.S(8))
 
@@ -5274,7 +5298,7 @@ class SystemPage:
 
         def blocked():
             self.app.toast(self.data.feature_locked_text(feature))
-        return self._button(parent, "🔒 " + text, blocked, "ghost")
+        return self._button(parent, "🔒 " + i18n.T(text), blocked, "ghost")
 
     # ------------------------------------------------------------ 属性
     def _tab_attrs(self):
@@ -6639,6 +6663,29 @@ class SystemPage:
         scroll.pack(fill="both", expand=True)
         box = scroll.inner
 
+        # 语言 / Language（放在页面外观上方）
+        self._label(box, "语言 / Language", 13, FG, True, bg=BG).pack(
+            anchor="w", pady=(0, t.S(6)))
+        lang_card = self._card(box, (0, t.S(12)))
+        lrow = tk.Frame(lang_card, bg=CARD)
+        lrow.pack(fill="x", padx=t.S(16), pady=t.S(12))
+        cur_lang = self.data.system.get("language") or i18n.DEFAULT_LANG
+        for code, name in i18n.LANGUAGES:
+            on = code == cur_lang
+            b = tk.Button(lrow, text=name,
+                          command=lambda c=code: self.set_language(c),
+                          bg=ACCENT if on else SOFT2,
+                          fg="#ffffff" if on else TEXT_MID,
+                          activebackground=ACCENT if on else SOFT2,
+                          activeforeground="#ffffff" if on else TEXT_MID,
+                          bd=0, relief="flat", cursor="hand2",
+                          highlightthickness=0, takefocus=0,
+                          padx=t.S(16), pady=t.S(4),
+                          font=self._font(11, bold=on))
+            b.pack(side="left", padx=t.S(4))
+        self._label(lrow, "切换后立即生效；已经建好的任务 / 便条保留原文",
+                    9, DIM).pack(side="left", padx=t.S(10))
+
         # 页面外观
         self._label(box, "页面外观", 13, FG, True, bg=BG).pack(anchor="w",
                                                                 pady=(0, t.S(6)))
@@ -6933,14 +6980,19 @@ class SystemPage:
         flo, fhi = self.data._range_pair(*(lv.get("wallet_fail") or [0, 0]))
         fail_bits = []
         if flo or fhi:
-            fail_bits.append("货币 %+d~%+d" % (flo, fhi))
+            fail_bits.append((("%s %+d~%+d" % (self.data.system.get("currency", ""), flo, fhi))
+                              if i18n.is_english()
+                              else ("货币 %+d~%+d" % (flo, fhi))))
         for a in (lv.get("attrs_fail") or [])[:2]:
             fail_bits.append("%s %+d~%+d" % (_attr_display(a.get("name", "")),
                                              int(a.get("lo", 0) or 0),
                                              int(a.get("hi", 0) or 0)))
         if fail_bits:
-            parts.append("失败 " + "、".join(fail_bits))
-        summary = "  ".join(parts) if parts else "（还没设奖励）"
+            parts.append((("Penalty " + ", ".join(fail_bits))
+                          if i18n.is_english()
+                          else ("失败 " + "、".join(fail_bits))))
+        summary = "  ".join(parts) if parts else (
+            "(no rewards yet)" if i18n.is_english() else "（还没设奖励）")
         label = self._label(row, summary, 10, TEXT_MID if parts else DIM)
         label.configure(anchor="w")
         label.pack(side="left", fill="x", expand=True, padx=t.S(10))
@@ -7113,9 +7165,13 @@ class SystemPage:
             qty = int(r.get("qty", 1) or 1)
             pct = float(r.get("pct", 0) or 0)
             name = (r.get("name") or "").strip()
-            label = ("%s×%d" % (name, qty)) if name else ("%d 货币" % qty)
+            label = ("%s×%d" % (name, qty)) if name else (
+                ("%d %s" % (qty, i18n.T("货币"))) if i18n.is_english()
+                else ("%d 货币" % qty))
             parts.append("%s %.0f%%" % (label, pct))
-        return "、".join(parts) if parts else "（没有设置奖励）"
+        if not parts:
+            return "（没有设置奖励）" if not i18n.is_english() else "(no rewards set)"
+        return (", " if i18n.is_english() else "、").join(parts)
 
     def edit_checkin_rewards(self):
         if not self.data.feature_unlocked("checkin_reward"):

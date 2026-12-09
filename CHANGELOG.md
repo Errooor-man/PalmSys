@@ -9,6 +9,25 @@
 - 英文界面（分支 `feature/i18n-en`）
 - macOS 版本（分支 `feature/macos`）
 
+## [0.4.0] - 2026-12-09
+
+### 新增
+- **多语言：中文 / English**。`设置` 页最上方（「页面外观」之上）新增**语言 / Language** 选项，
+  选完立即生效并写进档案（`system.language`）；两个版本的安装包只差默认语言，功能完全一样。
+- **英文版**：安装界面、首次注册取名、界面全部文字、初始任务 / 成就 / 商店物品 / 便条 / 属性 / 货币名
+  都是英语（`Palm System` / `Coins` / `Knowledge`…），种子数据在建档时生成，切回中文也不会改回去。
+- `安装程序(Installation program)/` 新增 **`English/`** 与 **`中文/`** 两个文件夹，
+  各放一份 0.4.0 安装包；`Windows/` 里的 0.3.5 保留。
+
+### 实现说明
+- 新增 `app/i18n.py`：**以中文原文为 key** 的翻译表 + 正则规则 + Tk 控件钩子
+  （Label / Button / Radiobutton / Checkbutton / Menu / Canvas.create_text / configure），
+  页面里绝大多数文字自动走翻译，翻不到的条目原样显示中文（不会崩）。
+- 新增 `app/_build_lang.py`（构建期默认语言，仓库里是 `zh`）；打包脚本 `-Language en`
+  只改发布目录里的副本，所以**源码运行始终是中文**。
+- 安装程序 / 卸载程序 / 启动器支持 `/define:EN_BUILD` 编译英文版
+  （安装目录 `%LOCALAPPDATA%\Palm System`、快捷方式与卸载登记也用英文名）。
+
 ## [0.3.5] - 2026-12-06
 
 ### 变更
@@ -136,6 +155,7 @@
 - 静默安装参数：`/S /DIR=… /NORUN /NOSHORTCUT`
 
 [未发布]: https://example.com/compare
+[0.4.0]: https://example.com/releases/tag/v0.4.0
 [0.3.5]: https://example.com/releases/tag/v0.3.5
 [0.3.4]: https://example.com/releases/tag/v0.3.4
 [0.3.3]: https://example.com/releases/tag/v0.3.3
