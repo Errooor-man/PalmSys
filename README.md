@@ -81,14 +81,17 @@ pythonw run.pyw
 
 ### 安装包（发给别人用这个）
 
-`掌上系统安装程序.exe` —— **一个 20.7 MB 的单文件，双击就能装，不用解压、不用管理员权限**：
+**下载入口：[`安装程序(Installation program)/`](<安装程序(Installation program)/README.md>)** —— 按平台、按版本放好的安装程序，
+目前只有 Windows（`Windows/掌上系统-0.3.5-安装程序.exe`，20.5 MB）。`dist/` 只是本地构建目录，被 `.gitignore` 忽略、不随仓库发布。
+
+安装程序是**一个单文件，双击就能装，不用解压、不用管理员权限**：
 
 1. 双击后选安装位置（默认 `%LOCALAPPDATA%\掌上系统`，也可以点「浏览…」换盘）；
 2. 点「开始安装」，解压完会自动创建**桌面快捷方式**、
    **开始菜单**（`掌上系统` 和 `卸载 掌上系统`）并写一条卸载登记（`HKCU\...\Uninstall\掌上系统`）；
 3. 装完直接启动 `启动.exe`，首次运行照常注册用户、`data/` 建在安装目录里。
 
-静默安装（给脚本/批量用）：`掌上系统安装程序.exe /S /DIR="D:\某个目录" /NORUN /NOSHORTCUT`。
+静默安装（给脚本/批量用）：`掌上系统-0.3.5-安装程序.exe /S /DIR="D:\某个目录" /NORUN /NOSHORTCUT`。
 
 卸载：开始菜单里的「卸载 掌上系统」，或安装目录里的 `卸载.exe`（会连 `data/` 一起删掉，先备份再卸）。
 安装/卸载程序的源码在 [installer/installer.cs](installer/installer.cs)、[installer/uninstall.cs](installer/uninstall.cs)。
