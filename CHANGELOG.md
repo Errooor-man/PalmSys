@@ -9,6 +9,20 @@
 - 英文界面（分支 `feature/i18n-en`）
 - macOS 版本（分支 `feature/macos`）
 
+## [0.4.6] - 2026-12-09
+
+### 修复
+- **装完桌面快捷方式创建失败**：安装程序原来只用 `WScript.Shell`（Windows Script Host）建快捷方式，
+  一旦 WSH 被禁用 / 被安全软件拦截就整个失败。现在：
+  - 优先用**原生 `IShellLinkW` + `IPersistFile`**（不依赖 WSH），失败才退回 WSH；
+  - 桌面路径改用 `SHGetFolderPathW`（能正确处理 OneDrive / 组策略重定向的桌面）；
+  - 建之前先删掉同名旧 `.lnk`，避免被旧文件挡住；
+  - 桌面写不进去时（例如开了「受控文件夹访问」）**自动改写到公共桌面**，再不行就在**安装目录生成
+    `启动 掌上系统.lnk`**，并在提示里让用户拖到桌面；
+  - 开始菜单快捷方式单独尝试，失败不影响桌面结果。
+- **安装失败可排查**：有任何失败项都会在安装目录写 `install-warnings.txt`
+  （静默安装看不到弹窗时靠它查原因）。
+
 ## [0.4.4] - 2026-12-09
 
 ### 修复
@@ -212,6 +226,7 @@
 - 静默安装参数：`/S /DIR=… /NORUN /NOSHORTCUT`
 
 [未发布]: https://example.com/compare
+[0.4.6]: https://example.com/releases/tag/v0.4.6
 [0.4.4]: https://example.com/releases/tag/v0.4.4
 [0.4.3]: https://example.com/releases/tag/v0.4.3
 [0.4.2]: https://example.com/releases/tag/v0.4.2
