@@ -9,6 +9,19 @@
 - 英文界面（分支 `feature/i18n-en`）
 - macOS 版本（分支 `feature/macos`）
 
+## [0.4.2] - 2026-12-09
+
+### 修复（英文版漏翻 / 数据归属）
+- **便条分区没归位**：英文版建档时把默认分区名存成了英文（`Quotes` / `System tips`），
+  和内置分区对不上，便条全被算进「想法」。现在默认便条按中文分区常量入库、**显示时再翻译**，
+  并加了别名映射，旧英文档案里的英文分区名也会自动归位。
+- **补齐漏翻的界面文字**：便条分区面板的提示（`点一行切换分区…`）、`编辑签到奖励…`、
+  `导入档案…`、记录页说明、字号 `(current: Medium)`、`Note sections` 里的分区名与数量
+  （`想法  0` → `Ideas 0`，空格数量不再敏感）、计时单位 `时/h`、自动奖励说明、
+  商店/奖励的**效果明细**（`Effect: Joy+3 exp, Stamina-2 exp`、`(random)`）。
+- **签到徽标/标题排版**：英文标题 `Palm System` 不再被签到按钮压住，徽标宽度按文字量自适应。
+- **开发者介绍**改为 `LivelyMelon, a typing melon`，并去掉逗号前多余间距。
+
 ## [0.4.1] - 2026-12-09
 
 ### 变更
@@ -169,6 +182,7 @@
 - 静默安装参数：`/S /DIR=… /NORUN /NOSHORTCUT`
 
 [未发布]: https://example.com/compare
+[0.4.2]: https://example.com/releases/tag/v0.4.2
 [0.4.1]: https://example.com/releases/tag/v0.4.1
 [0.4.0]: https://example.com/releases/tag/v0.4.0
 [0.3.5]: https://example.com/releases/tag/v0.3.5

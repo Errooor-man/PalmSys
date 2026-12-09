@@ -11,7 +11,7 @@ Installer packages you can just double-click.
 ```
 安装程序(Installation program)/
 ├─ README.md                                  ← 本文件
-├─ 掌上系统-0.4.1-安装程序-中英双语.exe         ← 当前版本（一个包，装的时候选语言）
+├─ 掌上系统-0.4.2-安装程序-中英双语.exe         ← 当前版本（一个包，装的时候选语言）
 └─ Windows/
    └─ 掌上系统-0.3.5-安装程序.exe               ← 旧版（仅中文），保留备用
 ```
@@ -22,7 +22,7 @@ Installer packages you can just double-click.
 安装界面、安装目录名、快捷方式名、以及**装好后的程序默认语言**都跟着变。
 **功能完全一样**；装好后还能在程序里 `设置 → 语言 / Language` 随时切换。
 
-Since 0.4.1 the Chinese and English builds are merged into **one installer**. Pick the language
+The Chinese and English builds are merged into **one installer**. Pick the language
 (top-right corner) and it applies to the setup UI, the install folder, shortcut names, and the
 app's default language on first run. Features are identical; you can switch any time in
 `Settings → Language`.
@@ -38,14 +38,14 @@ app's default language on first run. Features are identical; you can switch any 
 
 | 版本 | 文件 | 语言 | 大小 |
 | --- | --- | --- | --- |
-| **0.4.1** | `掌上系统-0.4.1-安装程序-中英双语.exe` | 中文 + English（安装时选） | 20.5 MB |
+| **0.4.2** | `掌上系统-0.4.2-安装程序-中英双语.exe` | 中文 + English（安装时选） | 20.5 MB |
 | 0.3.5 | `Windows/掌上系统-0.3.5-安装程序.exe` | 中文 | 20.5 MB |
 
 ### 文件校验 / SHA-256
 
 | 文件 | SHA-256 |
 | --- | --- |
-| 0.4.1 中英双语 | `C2DAB87655E7B462AD8F11CE4D65423C0F0C0A90E4EA45A013FEBBFB8B2DE18A` |
+| 0.4.2 中英双语 | `D4670E98665C752735FEC02AF3C528A85220E586BAD420B8EBE6E471FC21C411` |
 
 ## 使用 / Usage
 
@@ -55,8 +55,8 @@ app's default language on first run. Features are identical; you can switch any 
 **静默安装 / Silent install**（`/LANG` 选语言，不写就跟随系统）：
 
 ```bat
-掌上系统-0.4.1-安装程序-中英双语.exe /S /DIR="D:\某个目录" /LANG=zh /NORUN /NOSHORTCUT
-掌上系统-0.4.1-安装程序-中英双语.exe /S /DIR="D:\some\dir" /LANG=en /NORUN /NOSHORTCUT
+掌上系统-0.4.2-安装程序-中英双语.exe /S /DIR="D:\某个目录" /LANG=zh /NORUN /NOSHORTCUT
+掌上系统-0.4.2-安装程序-中英双语.exe /S /DIR="D:\some\dir" /LANG=en /NORUN /NOSHORTCUT
 ```
 
 **卸载 / Uninstall**：开始菜单里的「卸载 掌上系统」/ “Uninstall Palm System”，或安装目录里的 `卸载.exe`
