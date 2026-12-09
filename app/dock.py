@@ -366,9 +366,9 @@ class Dock:
                                            self.app.sysdata.wallet,
                                            s.get("currency", ""))
             elif h["count"]:
-                text = "%s · %d 个软件" % (i18n.T(h["name"]), h["count"])
+                text = "%s · %d 个软件" % (h["name"], h["count"])
             else:
-                text = "%s · 空分区" % i18n.T(h["name"])
+                text = "%s · 空分区" % h["name"]
             self.app.tip.show_later(text, sx, sy + int(h["cy"]))
         else:
             self.app.tip.hide()
@@ -411,7 +411,9 @@ class Dock:
             menu.add_separator()
         elif h and h["pid"]:
             p = h["pid"]
-            menu.add_command(label="打开「%s」" % h["name"],
+            open_label = ("Open «%s»" % h["name"]) if i18n.is_english() \
+                else ("打开「%s」" % h["name"])
+            menu.add_command(label=open_label,
                              command=lambda: self.app.open_panel(p, h["cx"], h["cy"]))
             menu.add_separator()
             menu.add_command(label="添加软件…", command=lambda: self.app.add_apps(p))

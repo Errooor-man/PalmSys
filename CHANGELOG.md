@@ -9,6 +9,20 @@
 - 英文界面（分支 `feature/i18n-en`）
 - macOS 版本（分支 `feature/macos`）
 
+## [0.4.4] - 2026-12-09
+
+### 修复
+- **英文版不再改默认中文小球**：默认分区名**始终**是中文（办公 / 设计 / 开发 / 工具 / 影音 / 游戏 / 学习），
+  小球上还是「办 / 设 / 开…」这些字；英文界面只翻译**打开后**的说明文字和右键菜单，
+  小球提示也保留中文名（`办公 · 5 apps`）。上一版把默认分区翻成英文（`Office…`）已回退。
+- **右键菜单补翻**（小白 + 悬浮球 + 分区面板）：`Restore desktop / Tidy desktop`、
+  `Hide the taskbar while tidying`、`Show desktop icons (rescue)`、`Restart Explorer (fix lag)`、
+  `Start with Windows`、`Quit`、`Open «办公»`、`Add apps…`、`Rename…`、`Change colour…`、
+  `Clear this section`、`Delete this section…`、`Snap to nearest screen edge`、`New section…`、
+  `Scan installed apps…`、`Add from this PC…`、`Add from desktop (restores it first)`、
+  `Move to`、`Open file location`、`View full size` 等。
+- 分区菜单里的 `Open «…»` 按语言拼接（英文用书名号式引号 `«»`，中文仍是「」）。
+
 ## [0.4.3] - 2026-12-09
 
 ### 修复（英文版继续补翻 + 分类归位）
@@ -198,6 +212,7 @@
 - 静默安装参数：`/S /DIR=… /NORUN /NOSHORTCUT`
 
 [未发布]: https://example.com/compare
+[0.4.4]: https://example.com/releases/tag/v0.4.4
 [0.4.3]: https://example.com/releases/tag/v0.4.3
 [0.4.2]: https://example.com/releases/tag/v0.4.2
 [0.4.1]: https://example.com/releases/tag/v0.4.1

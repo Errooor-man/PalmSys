@@ -306,6 +306,7 @@ _EN: dict[str, str] = {
     "打开文件所在位置": "Open file location",
     "复制文件路径": "Copy file path", "复制图片路径": "Copy image path",
     "复制图片": "Copy image", "复制失败了": "Copy failed",
+    "查看大图": "View full size",
 
     # ---- 底部状态 / 常见提示
     "已经用完了": "Already used", "已经达成过了": "Already unlocked",
@@ -354,6 +355,28 @@ _EN: dict[str, str] = {
     "✅ 已经检测到啦，点右边「完成」":
         "✅ Detected — hit “Done” on the right.",
     "⏳ 还没检测到，去做一次吧": "⏳ Not detected yet — go do it once.",
+    # ---- 右键菜单（小白 / 悬浮球 / 面板）
+    "还原桌面": "Restore desktop", "整理桌面": "Tidy desktop",
+    "整理时自动隐藏任务栏": "Hide the taskbar while tidying",
+    "显示桌面图标（救急）": "Show desktop icons (rescue)",
+    "重启资源管理器（修桌面卡顿）": "Restart Explorer (fix lag)",
+    "开机自动启动": "Start with Windows",
+    "退出": "Quit", "打开系统": "Open system",
+    "添加软件…": "Add apps…", "重命名…": "Rename…",
+    "重命名分区…": "Rename section…", "更换颜色…": "Change colour…",
+    "清空此分区": "Clear this section",
+    "删除此分区…": "Delete this section…",
+    "从边缘取回": "Pull back in",
+    "贴到最近的屏幕边缘": "Snap to nearest screen edge",
+    "新建分区…": "New section…",
+    "扫描本机软件…": "Scan installed apps…",
+    "从此电脑中添加…": "Add from this PC…",
+    "从桌面上添加（会先还原桌面）": "Add from desktop (restores it first)",
+    "打开文件所在位置": "Open file location",
+    "移动到": "Move to",
+    "添加软件（电脑里挑 / 从桌面拖）":
+        "Add apps (pick from PC / drag from desktop)",
+
     # ---- 默认分区名
     "办公": "Office", "设计": "Design", "开发": "Development",
     "工具": "Tools", "影音": "Media", "游戏": "Games", "学习": "Study",
