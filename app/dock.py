@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import tkinter as tk
 
+from . import i18n
 from .winapi import DropCatcher, work_area
 
 COMPACT = 0.58   # 吸附后缩到多少
@@ -365,9 +366,9 @@ class Dock:
                                            self.app.sysdata.wallet,
                                            s.get("currency", ""))
             elif h["count"]:
-                text = "%s · %d 个软件" % (h["name"], h["count"])
+                text = "%s · %d 个软件" % (i18n.T(h["name"]), h["count"])
             else:
-                text = "%s · 空分区" % h["name"]
+                text = "%s · 空分区" % i18n.T(h["name"])
             self.app.tip.show_later(text, sx, sy + int(h["cy"]))
         else:
             self.app.tip.hide()

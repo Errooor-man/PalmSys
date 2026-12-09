@@ -137,6 +137,9 @@ def slot(moment: dt.datetime | None = None) -> tuple[str, str, str]:
 
 
 def label(moment: dt.datetime | None = None) -> str:
-    """给提示气泡用的一行：当前为梁文峰时间 · 全价"""
+    """给提示气泡用的一行：当前为梁文峰时间 · 全价（英文版：peak / idle time）"""
+    from . import i18n
     _key, name, price = slot(moment)
+    if i18n.is_english():
+        return "Current: %s · %s" % (i18n.T(name), i18n.T(price))
     return "当前为%s · %s" % (name, price)

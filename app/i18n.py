@@ -354,6 +354,30 @@ _EN: dict[str, str] = {
     "✅ 已经检测到啦，点右边「完成」":
         "✅ Detected — hit “Done” on the right.",
     "⏳ 还没检测到，去做一次吧": "⏳ Not detected yet — go do it once.",
+    # ---- 默认分区名
+    "办公": "Office", "设计": "Design", "开发": "Development",
+    "工具": "Tools", "影音": "Media", "游戏": "Games", "学习": "Study",
+
+    # ---- 时段名（梁文峰 / 梁文谷）
+    "梁文峰时间": "peak time", "梁文谷时间": "idle time",
+    "全价": "full price", "半价": "half price",
+    "当前为%s · %s": "Current: %s · %s",
+
+    # ---- 小白的悬浮气泡 / 分区球
+    "整理桌面 · 点一下": "Tidy desktop · click",
+    "还原桌面 · 点一下": "Restore desktop · click",
+    "桌面已清空，再点一次圆钮还原":
+        "Desktop cleared — click the pet again to restore.",
+    "已归入 %d 个软件": "Grouped %d apps",
+    "桌面软件已归类，点一下小白开始整理":
+        "Apps sorted — click the pet to start tidying.",
+    "购物": "Shopping", "美食": "Food", "休闲": "Leisure", "特殊": "Special",
+
+    # ---- 最近完成 / 结算面板
+    "最近 10 次任务结算。可以撤销（钱和物品退回去、惩罚还回来），也可以改成完成 / 未完成。":
+        "The last 10 task results. You can undo one (refund the reward / "
+        "give back the penalty) or flip it to done / failed.",
+
     "热爱生活的西瓜": "LivelyMelon",
     "，一颗会敲键盘的西瓜": ", a typing melon",
     "从注册以来完成的任务、签到、成就都记在这里，按时间由新到老。":
@@ -557,7 +581,7 @@ _RULES = [
     (re.compile(r"^兑换「(.+?)」，花费 (\d+)$"), r"Redeemed «\1» for \2"),
     (re.compile(r"^删除「(.+?)」$"), r"Delete «\1»"),
     (re.compile(r"^(.+?)×(\d+)$"), r"\1×\2"),
-    (re.compile(r"^(.+?) · (\d+) 个\.?软件$"), r"\1 · \2 apps"),
+    (re.compile(r"^(.+?)\s*·\s*(\d+)\s*个软件$"), r"\1 · \2 apps"),
     (re.compile(r"^(.+?) · 空分区$"), r"\1 · empty"),
     (re.compile(r"^「(.+?)」$"), r"«\1»"),
     (re.compile(r"^\+(\d+) (.+)$"), r"+\1 \2"),
