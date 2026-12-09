@@ -3203,7 +3203,10 @@ class AutoRewardDialog:
 
         head = tk.Frame(outer, bg=CARD)
         head.pack(fill="x", padx=t.S(16), pady=(t.S(12), t.S(4)))
-        title = tk.Label(head, text="奖励等级 · %s" % level.get("name", ""),
+        title_text = (("Reward level · " + i18n.T(level.get("name", "")))
+                      if i18n.is_english()
+                      else ("奖励等级 · %s" % level.get("name", "")))
+        title = tk.Label(head, text=title_text,
                          bg=CARD, fg=TEXT,
                          font=(t.font_family, -t.S(14), "bold"))
         title.pack(side="left")
@@ -6632,7 +6635,10 @@ class SystemPage:
             if not section:
                 return
         self.app.pet_event("question")
-        dlg = NoteEditor(self, "写一条便条 · %s" % section, section=section)
+        note_title = (("Write a note · " + i18n.T(section))
+                      if i18n.is_english()
+                      else ("写一条便条 · %s" % section))
+        dlg = NoteEditor(self, note_title, section=section)
         if not dlg.result:
             self.app.pet_event("rest")
             return

@@ -9,6 +9,23 @@
 - 英文界面（分支 `feature/i18n-en`）
 - macOS 版本（分支 `feature/macos`）
 
+## [0.4.7] - 2026-12-09
+
+### 修复（英文版：气泡 / 表单 / 自动奖励）
+- **小白气泡全英文**：`Redeemed «Small Coins bag» — added to your items.`、
+  `Used «Small Coins bag»: +3 Coins (random 0~9), Joy+1 exp (random 0~2)`，
+  包括随机货币、随机属性经验、随机掉落 `Got «…»×N` 的明细。
+- **新建任务 / 物品 / 成就 / 属性表单**：`Type / Target count / Fixed Coins /
+  Random Coins min·max / Reward / penalty / Deadline` 等字段名与全部提示语
+  （`Not set — click to expand`、`No conditions yet — add one below`、`+ Add condition`…）。
+- **自动奖励等级弹窗**：`Reward level · Easy`、`Level name`、
+  `Stats · on success / on failure`、`Currency · on success / on failure`、`From / To`、
+  `+ Add item / + Add stat / + Add failure stat`。
+- **便条编辑器**：标题 `Write a note · Ideas`、`Section`、`+ Add image… / Paste image /
+  + Add attachment…`、空状态与附件提示。
+- 零碎补充：`pcs / W / Fix`、`Time's up — settle it`、`Filter records`、
+  `No daily tasks yet`、`Folder: …`、日期占位 `Click to pick a date & time…` 等。
+
 ## [0.4.6] - 2026-12-09
 
 ### 修复
@@ -226,6 +243,7 @@
 - 静默安装参数：`/S /DIR=… /NORUN /NOSHORTCUT`
 
 [未发布]: https://example.com/compare
+[0.4.7]: https://example.com/releases/tag/v0.4.7
 [0.4.6]: https://example.com/releases/tag/v0.4.6
 [0.4.4]: https://example.com/releases/tag/v0.4.4
 [0.4.3]: https://example.com/releases/tag/v0.4.3

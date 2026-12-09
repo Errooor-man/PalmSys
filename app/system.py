@@ -1835,6 +1835,8 @@ class SystemData:
         self.log("兑换「%s」，花费 %d" % (s["name"], cost))
         self.log_history("兑换「%s」，花费 %d" % (s["name"], cost))
         self.save()
+        if i18n.is_english():
+            return True, "Redeemed «%s» — added to your items." % s["name"]
         return True, "已兑换「%s」，放进物品栏了" % s["name"]
 
     # ------------------------------------------------------------ 物品栏
@@ -1967,9 +1969,16 @@ class SystemData:
                 amount = random.randint(max(0, lo), max(0, hi))
                 if amount:
                     self._add_wallet(amount)
-                    parts.append("%+d %s（随机 %d~%d）" % (
-                        amount, self.data.get("system", {}).get("currency", "币"),
-                        lo, hi))
+                    if i18n.is_english():
+                        parts.append("%+d %s (random %d~%d)" % (
+                            amount,
+                            self.data.get("system", {}).get("currency", "Coins"),
+                            lo, hi))
+                    else:
+                        parts.append("%+d %s（随机 %d~%d）" % (
+                            amount,
+                            self.data.get("system", {}).get("currency", "币"),
+                            lo, hi))
         for name, delta in effects.items():
             try:
                 delta = int(delta)
@@ -1977,7 +1986,8 @@ class SystemData:
                 continue
             if delta:
                 self.bump_attribute(name, delta)
-                parts.append("%s%+d 经验" % (name, delta))
+                parts.append(("%s%+d exp" if i18n.is_english()
+                              else "%s%+d 经验") % (name, delta))
         # 随机掉落：按概率抽一件
         drops = it.get("drops") or []
         if drops:
@@ -1988,7 +1998,8 @@ class SystemData:
                 drop_qty = max(1, int(pick.get("qty", 1) or 1))
                 if drop_name:
                     self.add_inventory(drop_name, drop_qty)
-                    parts.append("获得了「%s」×%d" % (drop_name, drop_qty))
+                    parts.append(("Got «%s»×%d" if i18n.is_english()
+                                  else "获得了「%s」×%d") % (drop_name, drop_qty))
         # 随机物品：每次用的时候在上下限之间摇一个数
         for name, rng in (it.get("random") or {}).items():
             try:
@@ -2002,7 +2013,9 @@ class SystemData:
             value = random.randint(max(0, lo), max(0, hi))
             if value:
                 self.bump_attribute(name, value)
-                parts.append("%s%+d 经验（随机 %d~%d）" % (name, value, lo, hi))
+                parts.append(("%s%+d exp (random %d~%d)" if i18n.is_english()
+                              else "%s%+d 经验（随机 %d~%d）")
+                             % (name, value, lo, hi))
         it["qty"] = int(it["qty"]) - 1
         if it["qty"] <= 0:
             self.data["inventory"].remove(it)
@@ -2012,6 +2025,9 @@ class SystemData:
         self.log_history("使用「%s」%s" % (
             it["name"], ("：" + "、".join(parts)) if parts else ""))
         self.save()
+        if i18n.is_english():
+            return True, "Used «%s»%s" % (
+                it["name"], (": " + ", ".join(parts)) if parts else "")
         return True, "已使用「%s」%s" % (it["name"],
                                         ("：" + "、".join(parts)) if parts else "")
 
