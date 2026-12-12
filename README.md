@@ -1,5 +1,7 @@
 # 掌上系统（桌面分区管家）
 
+[English](README.en.md) | **中文**
+
 把散落的桌面图标，收进几个**悬浮小圆球**里：一个球 = 一个分区（办公 / 设计 / 开发 / 影音 / 游戏…），
 点一下球弹出半透明面板，点图标直接启动，再点一下收起来。
 
@@ -13,8 +15,10 @@
 
 纯 Python 标准库 + tkinter 实现，**不需要安装任何第三方库**，不联网，不改系统设置。
 
-> **版本 0.1.0** · 许可证 [MIT](LICENSE) · 更新记录 [CHANGELOG](CHANGELOG.md)
+> **版本 0.4.8** · 许可证 [MIT](LICENSE) · 更新记录 [CHANGELOG](CHANGELOG.md)
+> · 第三方资源与许可 [THIRD-PARTY.md](THIRD-PARTY.md)
 > · 分支与发版流程 [docs/branches.md](docs/branches.md) · 参与开发 [CONTRIBUTING.md](CONTRIBUTING.md)
+> · [English README](README.en.md)
 
 ### 仓库结构
 

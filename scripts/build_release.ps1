@@ -46,6 +46,10 @@ Copy-Item (Join-Path $root "run.pyw") $app
 Copy-Item (Join-Path $root "README.md") $app
 Copy-Item (Join-Path $root "使用说明.txt") $app -ErrorAction SilentlyContinue
 Copy-Item (Join-Path $root "LICENSE") $app -ErrorAction SilentlyContinue
+# 英文 README 与第三方许可也带上，用户拿到安装包就能看到授权信息
+Copy-Item (Join-Path $root "README.en.md") $app -ErrorAction SilentlyContinue
+Copy-Item (Join-Path $root "THIRD-PARTY.md") $app -ErrorAction SilentlyContinue
+Copy-Item (Join-Path $root "CHANGELOG.md") $app -ErrorAction SilentlyContinue
 Get-ChildItem $app -Recurse -Directory -Filter "__pycache__" | Remove-Item -Recurse -Force
 
 # 只用得到图片，文档目录别整包塞进去
