@@ -9,6 +9,16 @@
 - 英文界面（分支 `feature/i18n-en`）
 - macOS 版本（分支 `feature/macos`）
 
+## [0.4.8] - 2026-12-12
+
+### 新增
+- 「系统小知识」初始便条新增两条（新用户建号时自动带上）：
+  - `双击小白同样可以召唤系统页面哦`
+  - `可在设置开启系统自动分配奖励功能，省时又能体验随机的乐趣`
+  英文版对应：
+  `Double-click the pet to open the system page too.` /
+  `Turn on auto rewards in Settings — saves time and adds some randomness.`
+
 ## [0.4.7] - 2026-12-09
 
 ### 修复（英文版：气泡 / 表单 / 自动奖励）
@@ -243,6 +253,7 @@
 - 静默安装参数：`/S /DIR=… /NORUN /NOSHORTCUT`
 
 [未发布]: https://example.com/compare
+[0.4.8]: https://example.com/releases/tag/v0.4.8
 [0.4.7]: https://example.com/releases/tag/v0.4.7
 [0.4.6]: https://example.com/releases/tag/v0.4.6
 [0.4.4]: https://example.com/releases/tag/v0.4.4

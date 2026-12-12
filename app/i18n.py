@@ -216,6 +216,10 @@ _EN: dict[str, str] = {
         "Tutorial step reached — claim it on the Guide page",
     "可以在设置中修改你的系统设定哦":
         "You can change these later in Settings",
+    "双击小白同样可以召唤系统页面哦":
+        "Double-click the pet to open the system page too.",
+    "可在设置开启系统自动分配奖励功能，省时又能体验随机的乐趣":
+        "Turn on auto rewards in Settings — saves time and adds some randomness.",
     "右键小白可以开启开机自动启动哦":
         "Right-click the pet to start with Windows",
     "可用键盘方向键的上下来滑动滚轮哦":
