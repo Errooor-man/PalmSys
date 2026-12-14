@@ -58,15 +58,29 @@ RULES = [
 
 def _roots(desktop_only: bool = True):
     """只扫桌面（当前用户桌面 + 公共桌面），**不再扫开始菜单**。
-    参数 desktop_only 只为兼容旧调用保留。"""
+    优先用 Shell API 取桌面路径（OneDrive 重定向过的桌面也能找到），
+    失败再退回 %USERPROFILE%\\Desktop / %PUBLIC%\\Desktop。
+    参数 desktop_only 只为兼容旧调用保留。
+    """
     out = []
+
+    def add(path):
+        if path and os.path.isdir(path) and path not in out:
+            out.append(path)
+
+    try:
+        import ctypes
+        shell32 = ctypes.windll.shell32
+        for csidl in (0x0010, 0x0019):      # DESKTOPDIRECTORY / COMMON_DESKTOPDIRECTORY
+            buf = ctypes.create_unicode_buffer(520)
+            if shell32.SHGetFolderPathW(None, csidl, None, 0, buf) == 0:
+                add(buf.value)
+    except Exception:
+        pass
     for env in ("USERPROFILE", "PUBLIC"):
         base = os.environ.get(env)
-        if not base:
-            continue
-        p = os.path.join(base, "Desktop")
-        if os.path.isdir(p):
-            out.append(p)
+        if base:
+            add(os.path.join(base, "Desktop"))
     return out
 
 

@@ -9,6 +9,14 @@
 - 英文界面（分支 `feature/i18n-en`）
 - macOS 版本（分支 `feature/macos`）
 
+## [0.5.2] - 2026-12-14
+
+### 修复
+- **拖到小白也能放文件**：之前只有小球和面板接拖放；现在直接拖到小白上，文件/快捷方式会进「文档」分区
+  （没有就自动建）。
+- **桌面路径走 Shell API**：扫描改用 SHGetFolderPathW 取用户桌面和公共桌面，OneDrive 重定向过的桌面也能扫到。
+- 提示与文档同步：扫描只扫桌面（不再扫开始菜单）。
+
 ## [0.5.1] - 2026-12-14
 
 ### 修复
@@ -295,6 +303,7 @@
 - 静默安装参数：`/S /DIR=… /NORUN /NOSHORTCUT`
 
 [未发布]: https://example.com/compare
+[0.5.2]: https://example.com/releases/tag/v0.5.2
 [0.5.1]: https://example.com/releases/tag/v0.5.1
 [0.5.0]: https://example.com/releases/tag/v0.5.0
 [0.4.8]: https://example.com/releases/tag/v0.4.8
