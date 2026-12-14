@@ -114,6 +114,28 @@ _EN: dict[str, str] = {
     "以管理员身份运行": "Run as administrator",
     "开机自动启动": "Start with Windows", "卸载": "Uninstall",
     "卸载程序": "Uninstaller", "扫描本机软件": "Scan installed apps",
+    "文档": "Documents", "添加软件或文件…": "Add apps or files…",
+    "扫描桌面与软件…": "Scan desktop & apps…",
+    "扫描桌面…": "Scan desktop…", "扫描桌面": "Scan desktop",
+    "正在读取桌面上的软件与文件…": "Reading apps and files on the desktop…",
+    "请把文件拖到某个小球上再松手": "Drop the file directly on a ball",
+    "这些内容已经在该分区里了": "Those items are already in this section",
+    "没有可以加入的内容": "Nothing to add",
+    "添加软件或文件（电脑里挑 / 从桌面拖）":
+        "Add apps or files (pick from PC / drag from desktop)",
+    "选择要加入分区的程序或文件": "Pick apps or files to add",
+    "程序与快捷方式": "Programs & shortcuts",
+    "全部支持的类型": "All supported types", "所有文件": "All files",
+    "文档 / 图片 / 压缩包": "Documents / images / archives",
+    "只支持拖入程序、快捷方式、文档、图片或文件夹":
+        "Only programs, shortcuts, documents, images or folders can be dropped here",
+    "没有发现新的软件或文件。": "No new apps or files found.",
+    "扫描桌面与软件": "Scan desktop & apps",
+    "正在读取桌面上的软件与文件…": "Reading apps and files on the desktop…",
+    "正在读取开始菜单与桌面…": "Reading Start menu and desktop…",
+    "找到 %d 个项目，正在提取图标…": "Found %d items, extracting icons…",
+    "确定清空「%s」里的所有内容吗？": "Clear everything in «%s»?",
+    "找不到这个文件或程序：\n%s": "File or program not found:\n%s",
     "扫描本机软件…": "Scan installed apps…", "整理桌面": "Tidy desktop",
     "整理桌面 · 点一下": "Tidy desktop · click",
     "显示桌面图标（救急）": "Show desktop icons (rescue)",
@@ -301,6 +323,7 @@ _EN: dict[str, str] = {
     "临时露出桌面": "Peek at desktop", "关闭面板": "Close panel",
     "开着掌上系统时自动隐藏任务栏": "Hide the taskbar while tidying",
     "整理时自动隐藏任务栏": "Hide the taskbar while tidying",
+    "显示时段（梁文峰/梁文谷时间）": "Show peak / idle time on hover",
     "整理时隐藏任务栏": "Hide the taskbar while tidying",
     "没有找到任何软件": "No apps found",
     "扫描完成": "Scan finished", "扫描失败": "Scan failed",
@@ -475,6 +498,7 @@ _EN: dict[str, str] = {
     # ---- 右键菜单（小白 / 悬浮球 / 面板）
     "还原桌面": "Restore desktop", "整理桌面": "Tidy desktop",
     "整理时自动隐藏任务栏": "Hide the taskbar while tidying",
+    "显示时段（梁文峰/梁文谷时间）": "Show peak / idle time on hover",
     "显示桌面图标（救急）": "Show desktop icons (rescue)",
     "重启资源管理器（修桌面卡顿）": "Restart Explorer (fix lag)",
     "开机自动启动": "Start with Windows",
@@ -511,8 +535,11 @@ _EN: dict[str, str] = {
     "点我：清空桌面 + 显示悬浮球":
         "Click me: clear the desktop and show the app balls",
     "已归入 %d 个软件": "Grouped %d apps",
+    "已归入 %d 个项目": "Grouped %d items",
     "桌面软件已归类，点一下小白开始整理":
         "Apps sorted — click the pet to start tidying.",
+    "桌面已归类，点一下小白开始整理":
+        "Desktop sorted — click the pet to start tidying.",
     "购物": "Shopping", "美食": "Food", "休闲": "Leisure", "特殊": "Special",
 
     # ---- 最近完成 / 结算面板
@@ -727,6 +754,7 @@ _RULES = [
     (re.compile(r"^兑换「(.+?)」，花费 (\d+)$"), r"Redeemed «\1» for \2"),
     (re.compile(r"^删除「(.+?)」$"), r"Delete «\1»"),
     (re.compile(r"^(.+?)×(\d+)$"), r"\1×\2"),
+    (re.compile(r"^(.+?)\s*·\s*(\d+)\s*个项目$"), r"\1 · \2 items"),
     (re.compile(r"^(.+?)\s*·\s*(\d+)\s*个软件$"), r"\1 · \2 apps"),
     (re.compile(r"^(.+?) · 空分区$"), r"\1 · empty"),
     (re.compile(r"^「(.+?)」$"), r"«\1»"),
@@ -771,8 +799,11 @@ def install_hooks() -> None:
     global _HOOKED
     if _HOOKED:
         return
+    try:
+        import tkinter as tk
+    except Exception:                 # 没有 tk 的环境（比如移动端导出）只跳过 UI 钩子
+        return
     _HOOKED = True
-    import tkinter as tk
 
     def wrap_widget(cls):
         orig = cls.__init__

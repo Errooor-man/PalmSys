@@ -9,6 +9,64 @@
 - 英文界面（分支 `feature/i18n-en`）
 - macOS 版本（分支 `feature/macos`）
 
+## [0.5.3] - 2026-12-14
+
+### 修复
+- **＋ → 从此电脑中添加… 看不到 docx / 图片等文件**：文件对话框**默认过滤器**原来是
+  「程序与快捷方式」（只显示 exe / lnk / bat / cmd），打开时文档被藏起来了。
+  现在默认过滤器改成「**全部支持的类型**」（程序 + 文档 + 图片 + 压缩包），
+  下拉里仍保留单独的「程序与快捷方式」「文档 / 图片 / 压缩包」「所有文件」。
+
+## [0.5.2] - 2026-12-14
+
+### 修复
+- **拖到小白也能放文件**：之前只有小球和面板接拖放；现在直接拖到小白上，文件/快捷方式会进「文档」分区
+  （没有就自动建）。
+- **桌面路径走 Shell API**：扫描改用 SHGetFolderPathW 取用户桌面和公共桌面，OneDrive 重定向过的桌面也能扫到。
+- 提示与文档同步：扫描只扫桌面（不再扫开始菜单）。
+
+## [0.5.1] - 2026-12-14
+
+### 修复
+- **扫描只扫桌面**：`scanner.py` 不再扫开始菜单，只收集**当前用户桌面 + 公共桌面**上的
+  快捷方式 / exe / 文档 / 图片 / 压缩包；菜单文字改为「扫描桌面…」。
+- **docx 等文件拖不进去**：
+  - 拖放**取消了扩展名白名单**，任何文件都能拖进小球 / 面板（之前 `zip/rar/7z/webp` 会被拒）；
+  - 顶层窗口和 **canvas 子窗口都挂 `DropCatcher`**——有些系统 `WM_DROPFILES` 发给子窗口，
+    以前只挂了顶层，导致"拖上去没反应"；
+  - 拖放失败时给出提示（没有落在小球上 / 已在该分区 / 没有可加入的内容），不再静默。
+- 「扫描桌面」会把桌面上的 `docx / pptx / pdf / xlsx / jpg …` 收进**「文档」**分区（0.5.0 已有）。
+
+## [0.5.0] - 2026-12-14
+
+### 新增
+- **小球 / 面板里可以放文档、图片、压缩包了**：`docx / doc / pptx / ppt / pdf / xlsx / xls / txt / md / csv / rtf`
+  以及 `jpg / jpeg / png / gif / bmp / webp`、`zip / rar / 7z`。
+  - 从桌面 / 资源管理器**拖进小球或面板**即可（之前只认程序、快捷方式和 txt）；
+  - 右键小球 / 面板「**添加软件或文件…**」（原「添加软件…」）文件选择器加入了这些类型；
+  - 文件**保留扩展名**显示（`报告.docx`、`照片.jpg`），点了用系统默认程序打开；
+  - 文件项的右键菜单不再出现「以管理员身份运行」（只对 exe/bat/cmd 显示）；
+  - **「扫描桌面与软件…」**（原「扫描本机软件…」）会把桌面上的这些文件一起收进默认的**「文档」**分区；
+    新档案的默认分区里也多了「文档」。
+  - 小球提示改成 `办公 · 5 个项目`（英文 `Office · 5 items`）。
+
+## [0.4.9] - 2026-12-14
+
+### 新增
+- **小白右键菜单新增「显示时段（梁文峰/梁文谷时间）」** 勾选项，**默认不勾**。
+  勾上后，鼠标停在小白上才会在气泡第二行显示 `当前为梁文谷时间 · 半价`（英文版 `Current: idle time · half price`）；
+  不勾就一直不显示。开关保存在 `config.json` 的 `settings.show_slot`，重启后保持。
+
+## [未发布] - 2026-12-14
+
+### 新增
+- **移动端业务逻辑层导出**：`scripts/export_mobile_logic.py` 把 `system.py` / `store.py` / `peak.py` /
+  `i18n.py` 拷成独立包 `mobile_logic/zs_core/`，并生成 `defaults.json`（中英两套初始数据）、
+  `i18n_table.json`、`version.txt`、`selfcheck.py` 与移植指南 `README.md`。
+  `mobile_logic/` 已加入 `.gitignore`，不进仓库；Android / iOS 工作台直接拷这个文件夹即可。
+- `i18n.install_hooks()` 在没有 tkinter 的环境下会直接跳过（方便导出到移动端逻辑层）。
+- README「开发辅助」补了移动端一节。
+
 ## [0.4.8] - 2026-12-12
 
 ### 新增
@@ -253,6 +311,10 @@
 - 静默安装参数：`/S /DIR=… /NORUN /NOSHORTCUT`
 
 [未发布]: https://example.com/compare
+[0.5.3]: https://example.com/releases/tag/v0.5.3
+[0.5.2]: https://example.com/releases/tag/v0.5.2
+[0.5.1]: https://example.com/releases/tag/v0.5.1
+[0.5.0]: https://example.com/releases/tag/v0.5.0
 [0.4.8]: https://example.com/releases/tag/v0.4.8
 [0.4.7]: https://example.com/releases/tag/v0.4.7
 [0.4.6]: https://example.com/releases/tag/v0.4.6

@@ -23,7 +23,7 @@ from .theme import Theme
 from .widgets import Tip, wrap
 
 APP_NAME = "掌上系统"
-APP_VERSION = "0.4.8"
+APP_VERSION = "0.5.3"
 AUTOSTART_NAME = "DesktopPartitionManager"
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
@@ -373,6 +373,14 @@ class Manager:
     def hide_taskbar_enabled(self) -> bool:
         return bool(self.store.data.setdefault("settings", {}).get("hide_taskbar", True))
 
+    def show_slot_enabled(self) -> bool:
+        """小白悬停时是否显示「梁文峰/梁文谷时间」（默认关）。"""
+        return bool(self.store.data.setdefault("settings", {}).get("show_slot", False))
+
+    def set_show_slot(self, on: bool) -> None:
+        self.store.data.setdefault("settings", {})["show_slot"] = bool(on)
+        self.store.save()
+
     def set_hide_taskbar(self, on: bool) -> None:
         self.store.data.setdefault("settings", {})["hide_taskbar"] = bool(on)
         self.store.save()
@@ -412,12 +420,22 @@ class Manager:
             except Exception:
                 pass
 
+    def docs_partition(self) -> dict:
+        """拿「文档」分区，没有就新建（拖到小白上时自动放这里）。"""
+        for p in self.store.partitions:
+            if p.get("name") == "文档":
+                return p
+        return self.store.add_partition("文档", color=len(self.store.partitions))
+
     def _apply_drop(self, paths, point, pid) -> None:
-        if pid is None:  # 落在悬浮球列上：按落点找是哪个球
+        if pid == "__docs__":   # 拖到小白上：统一放「文档」
+            pid = self.docs_partition()["id"]
+        elif pid is None:  # 落在悬浮球列上：按落点找是哪个球
             if not self.dock.visible:
                 return
             hit = self.dock.hit(point[0], point[1])
             if not hit or not hit["pid"]:
+                self.toast("请把文件拖到某个小球上再松手")
                 return
             pid = hit["pid"]
         part = self.store.get(pid)
@@ -428,19 +446,19 @@ class Manager:
         for path in paths:
             if not path:
                 continue
-            is_dir = os.path.isdir(path)
-            if not is_dir and os.path.splitext(path)[1].lower() not in DROP_SUFFIXES:
-                skipped += 1
-                continue
-            name = os.path.basename(path.rstrip("\\/"))
-            if not is_dir:
-                name = os.path.splitext(name)[0]
+            # 不再按扩展名白名单过滤：文档、图片、压缩包、任意文件都能放进去
+            name = self.entry_name(path)
             app = {"name": name, "path": path, "args": ""}
             if self.store.add_app(pid, app):
                 added.append(name)
                 self._prepare_icon(app)
+            else:
+                skipped += 1
         if not added:
-            self.toast("只支持拖入程序、快捷方式、文档（txt 等）或文件夹")
+            if skipped:
+                self.toast("这些内容已经在该分区里了")
+            else:
+                self.toast("没有可以加入的内容")
             return
         self.rebuild_panel(pid)
         self.dock.rebuild()
@@ -736,7 +754,7 @@ class Manager:
         if not part or not part.get("apps"):
             return
         dlg = dialogs.MessageDialog(self, "清空分区",
-                                    "确定清空「%s」里的所有快捷方式吗？" % part.get("name", ""),
+                                    i18n.T("确定清空「%s」里的所有内容吗？") % part.get("name", ""),
                                     danger=True)
         if not dlg.result:
             return
@@ -746,18 +764,37 @@ class Manager:
         self.dock.rebuild()
 
     # ------------------------------------------------------------ 软件动作
+    @staticmethod
+    def entry_name(path: str) -> str:
+        """分区里显示的名字：程序去扩展名，文件（docx/pdf/图片…）保留扩展名。"""
+        base = os.path.basename((path or "").rstrip("\\/"))
+        low = base.lower()
+        if os.path.isdir(path):
+            return base
+        if low.endswith((".exe", ".lnk", ".bat", ".cmd", ".com", ".msc")):
+            return os.path.splitext(base)[0]
+        return base
+
     def add_apps(self, pid: str) -> None:
         from tkinter import filedialog
+        prog_pat = "*.exe *.lnk *.bat *.cmd"
+        doc_pat = ("*.doc *.docx *.rtf *.txt *.md *.log *.csv *.pdf *.xls *.xlsx "
+                   "*.ppt *.pptx *.jpg *.jpeg *.png *.gif *.bmp *.webp "
+                   "*.zip *.rar *.7z")
+        # 默认过滤器 = 全部支持的类型（程序 + 文档 + 图片 + 压缩包），
+        # 否则文件对话框打开时只显示 exe/lnk，docx 看起来像"没找到"。
         files = filedialog.askopenfilenames(
-            parent=self.root, title="选择要加入分区的程序或文件",
-            filetypes=[("程序与快捷方式", "*.exe *.lnk *.bat *.cmd"),
-                       ("文本 / 文档", "*.txt *.md *.log *.doc *.docx *.pdf"),
-                       ("所有文件", "*.*")])
+            parent=self.root,
+            title=i18n.T("选择要加入分区的程序或文件"),
+            filetypes=[(i18n.T("全部支持的类型"), prog_pat + " " + doc_pat),
+                       (i18n.T("程序与快捷方式"), prog_pat),
+                       (i18n.T("文档 / 图片 / 压缩包"), doc_pat),
+                       (i18n.T("所有文件"), "*.*")])
         if not files:
             return
         n = 0
         for f in files:
-            name = os.path.splitext(os.path.basename(f))[0]
+            name = self.entry_name(f)
             app = {"name": name, "path": f, "args": ""}
             if self.store.add_app(pid, app):
                 n += 1
@@ -792,13 +829,13 @@ class Manager:
             return
         ok = winapi.run_as_admin(path) if admin else winapi.launch(path, app.get("args", ""))
         if not ok:
-            dialogs.MessageDialog(self, "打不开", "找不到这个程序：\n%s" % path, ok_only=True)
+            dialogs.MessageDialog(self, "打不开", i18n.T("找不到这个文件或程序：\n%s") % path, ok_only=True)
 
     def reveal_app(self, app: dict) -> None:
         winapi.reveal(app.get("path", ""))
 
     def rename_app(self, pid: str, app: dict) -> None:
-        dlg = dialogs.TextDialog(self, "重命名软件", app.get("name", ""))
+        dlg = dialogs.TextDialog(self, "重命名", app.get("name", ""))
         if not dlg.value:
             return
         app["name"] = dlg.value
@@ -837,8 +874,8 @@ class Manager:
             return
         self._scanning = True
         dlg = None if silent else dialogs.ProgressDialog(
-            self, "扫描本机软件",
-            "正在读取桌面上的软件…" if desktop_only else "正在读取开始菜单与桌面…")
+            self, i18n.T("扫描桌面"),
+            i18n.T("正在读取桌面上的软件与文件…"))
         q: queue.Queue = queue.Queue()
         icon_size = self.theme.icon
         icon_dir = self.icon_dir
@@ -849,7 +886,7 @@ class Manager:
                 q.put(("total", len(items)))
                 out = []
                 for i, it in enumerate(items):
-                    group = scanner.classify(it["name"])
+                    group = scanner.classify(it["name"], it["path"])
                     icons.ensure_icon(it["path"], icon_size, icon_dir, it["name"])
                     out.append({"name": it["name"], "path": it["path"], "group": group})
                     q.put(("progress", i + 1, len(items), it["name"]))
@@ -870,7 +907,7 @@ class Manager:
             kind = msg[0]
             if kind == "total":
                 if dlg is not None:
-                    dlg.update(0, "找到 %d 个程序，正在提取图标…" % msg[1])
+                    dlg.update(0, i18n.T("找到 %d 个项目，正在提取图标…") % msg[1])
             elif kind == "progress":
                 if dlg is not None:
                     dlg.update(msg[1] / max(1, msg[2]), "正在处理：%s" % msg[3])
@@ -899,7 +936,7 @@ class Manager:
         return False
 
     def _apply_scan(self, records: list, silent: bool = False) -> None:
-        order = ["办公", "设计", "开发", "工具", "影音", "游戏", "学习"]
+        order = ["办公", "文档", "设计", "开发", "工具", "影音", "游戏", "学习"]
         by_name = {p.get("name"): p for p in self.store.partitions}
         fallback = by_name.get("工具") or by_name.get("其他")
         added = 0
@@ -937,14 +974,14 @@ class Manager:
         if self._scan_then_focus:
             # 第一次用：扫完只提示一下，**不自动清空桌面**
             self._scan_then_focus = False
-            self.toast("桌面软件已归类，点一下小白开始整理")
+            self.toast("桌面已归类，点一下小白开始整理")
         if silent:
             return
         if added:
-            self.tip.show("已归入 %d 个软件" % added,
+            self.tip.show("已归入 %d 个项目" % added,
                           self.dock.win.winfo_x(), self.dock.win.winfo_y() + 40)
         else:
-            dialogs.MessageDialog(self, "扫描完成", "没有发现新的软件。", ok_only=True)
+            dialogs.MessageDialog(self, "扫描完成", "没有发现新的软件或文件。", ok_only=True)
 
     # ------------------------------------------------------------ 开机自启
     def autostart_enabled(self) -> bool:

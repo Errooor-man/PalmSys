@@ -14,7 +14,7 @@ import tkinter.font as tkfont
 
 from . import i18n, peak
 from .pet import Pet, drag_anim
-from .winapi import work_area
+from .winapi import DropCatcher, work_area
 
 #: 贴到哪条边就播哪个缩小动画
 PET_SHRINK = {"top": "shrinkTop", "bottom": "shrinkBottom",
@@ -35,6 +35,12 @@ class ToolButton:
         self.cv = tk.Canvas(self.win, bg=self.t.key, highlightthickness=0, bd=0,
                             cursor="hand2")
         self.cv.pack(fill="both", expand=True)
+        # 拖文件 / 快捷方式到小白上 = 放进「文档」分区（小球和面板同样支持拖放）
+        try:
+            self.drop = DropCatcher(self.win, self._on_drop)
+            self.drop_cv = DropCatcher(self.cv, self._on_drop)
+        except Exception:
+            pass
 
         self._press = None
         self._dragging = False
@@ -283,12 +289,17 @@ class ToolButton:
         if changed:
             self.pet_enter()          # 整理 / 还原时小球重新亮一下
 
+    def _on_drop(self, paths, point) -> None:
+        self.app.queue_drop(paths, point, "__docs__")
+
     def _tip_text(self) -> str:
         return "还原桌面 · 点一下" if self.app.focus else "整理桌面 · 点一下"
 
     def _slot_text(self) -> str:
-        """停留一会儿显示：当前是梁文峰时间还是梁文谷时间。"""
+        """停留一会儿显示：当前是梁文峰时间还是梁文谷时间（右键菜单里开，默认关）。"""
         try:
+            if not self.app.show_slot_enabled():
+                return ""
             return peak.label()
         except Exception:
             return ""
@@ -495,6 +506,10 @@ class ToolButton:
         hide_bar = tk.BooleanVar(value=self.app.hide_taskbar_enabled())
         menu.add_checkbutton(label="整理时自动隐藏任务栏", variable=hide_bar,
                              command=lambda: self.app.set_hide_taskbar(hide_bar.get()))
+        show_slot = tk.BooleanVar(value=self.app.show_slot_enabled())
+        menu.add_checkbutton(label="显示时段（梁文峰/梁文谷时间）",
+                             variable=show_slot,
+                             command=lambda: self.app.set_show_slot(show_slot.get()))
         menu.add_command(label="显示桌面图标（救急）",
                          command=self.app.show_desktop_icons_now)
         menu.add_command(label="重启资源管理器（修桌面卡顿）",

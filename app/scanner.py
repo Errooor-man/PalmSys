@@ -7,6 +7,14 @@ from __future__ import annotations
 
 import os
 
+#: 桌面上可以直接收进分区的常见文件类型（文档 / 图片 / 压缩包）
+FILE_SUFFIXES = (
+    ".docx", ".doc", ".rtf", ".pptx", ".ppt", ".pdf", ".xlsx", ".xls",
+    ".txt", ".md", ".csv", ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp",
+    ".zip", ".rar", ".7z",
+)
+_IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp")
+
 # 明显不是"要打开的软件"的关键词
 _SKIP = (
     "卸载", "uninstall", "remove", "帮助", "help", "readme", "自述",
@@ -48,23 +56,31 @@ RULES = [
 ]
 
 
-def _roots(desktop_only: bool = False):
+def _roots(desktop_only: bool = True):
+    """只扫桌面（当前用户桌面 + 公共桌面），**不再扫开始菜单**。
+    优先用 Shell API 取桌面路径（OneDrive 重定向过的桌面也能找到），
+    失败再退回 %USERPROFILE%\\Desktop / %PUBLIC%\\Desktop。
+    参数 desktop_only 只为兼容旧调用保留。
+    """
     out = []
-    if not desktop_only:
-        for env in ("ProgramData", "APPDATA"):
-            base = os.environ.get(env)
-            if not base:
-                continue
-            p = os.path.join(base, "Microsoft", "Windows", "Start Menu", "Programs")
-            if os.path.isdir(p):
-                out.append(p)
+
+    def add(path):
+        if path and os.path.isdir(path) and path not in out:
+            out.append(path)
+
+    try:
+        import ctypes
+        shell32 = ctypes.windll.shell32
+        for csidl in (0x0010, 0x0019):      # DESKTOPDIRECTORY / COMMON_DESKTOPDIRECTORY
+            buf = ctypes.create_unicode_buffer(520)
+            if shell32.SHGetFolderPathW(None, csidl, None, 0, buf) == 0:
+                add(buf.value)
+    except Exception:
+        pass
     for env in ("USERPROFILE", "PUBLIC"):
         base = os.environ.get(env)
-        if not base:
-            continue
-        p = os.path.join(base, "Desktop")
-        if os.path.isdir(p):
-            out.append(p)
+        if base:
+            add(os.path.join(base, "Desktop"))
     return out
 
 
@@ -74,13 +90,15 @@ def _should_skip(name: str) -> bool:
 
 
 def collect(limit: int = 90, desktop_only: bool = False) -> list[dict]:
-    """收集候选软件，返回 [{'name','path'}]。
+    """收集候选软件 + 桌面文件，返回 [{'name','path'}]。
 
-    desktop_only=True 时只扫桌面（第一次启动默认就只扫桌面上的软件）。
+    只扫桌面（用户桌面 + 公共桌面）：快捷方式 / exe，以及桌面上的文档 / 图片 /
+    压缩包（文件保留扩展名）。不在桌面上的东西（开始菜单里的程序等）不会被收进来。
     """
     found: list[dict] = []
     seen: set[str] = set()
     for root in _roots(desktop_only):
+        is_desktop = os.path.basename(root.rstrip("\\/")).lower() == "desktop"
         for dirpath, dirnames, filenames in os.walk(root):
             depth = dirpath[len(root):].count(os.sep)
             if depth > 4:
@@ -92,11 +110,16 @@ def collect(limit: int = 90, desktop_only: bool = False) -> list[dict]:
                 low = fn.lower()
                 if low.endswith(".url") or low.endswith(".website"):
                     continue
-                if not (low.endswith(".lnk") or low.endswith(".exe")):
+                is_prog = low.endswith(".lnk") or low.endswith(".exe")
+                is_file = is_desktop and low.endswith(FILE_SUFFIXES)
+                if not (is_prog or is_file):
                     continue
-                name = os.path.splitext(fn)[0]
-                if _should_skip(name):
-                    continue
+                if is_prog:
+                    name = os.path.splitext(fn)[0]
+                    if _should_skip(name):
+                        continue
+                else:
+                    name = fn
                 key = name.lower()
                 if key in seen:
                     continue
@@ -113,8 +136,12 @@ def collect(limit: int = 90, desktop_only: bool = False) -> list[dict]:
     return found[:limit]
 
 
-def classify(name: str) -> str:
-    low = name.lower()
+def classify(name: str, path: str = "") -> str:
+    """按文件名/扩展名归分区；桌面文档、图片统一进「文档」。"""
+    low = (name or "").lower()
+    suffix = os.path.splitext(path or name or "")[1].lower()
+    if suffix in FILE_SUFFIXES:
+        return "文档"
     for partition, keys in RULES:
         for k in keys:
             if k in low:

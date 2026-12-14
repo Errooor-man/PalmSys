@@ -10,6 +10,7 @@ import time
 #: 默认分区（name 的中文原文；英文版在建档时换成英文，见 default_partitions()）
 DEFAULT_PARTITIONS = [
     {"name": "办公", "color": 0, "name_en": "Office"},
+    {"name": "文档", "color": 7, "name_en": "Documents"},
     {"name": "设计", "color": 1, "name_en": "Design"},
     {"name": "开发", "color": 2, "name_en": "Development"},
     {"name": "工具", "color": 3, "name_en": "Tools"},
@@ -77,7 +78,8 @@ class Store:
             })
         return {"version": 1, "dock": {"x": 40, "y": 120, "edge": None},
                 "focus": {"on": False}, "button": {}, "page": {},
-                "settings": {"hide_taskbar": True}, "partitions": parts}
+                "settings": {"hide_taskbar": True, "show_slot": False},
+                "partitions": parts}
 
     def _normalize(self) -> None:
         used: set = set()
@@ -98,6 +100,7 @@ class Store:
         self.data.setdefault("page", {})
         settings = self.data.setdefault("settings", {})
         settings.setdefault("hide_taskbar", True)
+        settings.setdefault("show_slot", False)
 
     def save(self) -> None:
         os.makedirs(os.path.dirname(self.path), exist_ok=True)

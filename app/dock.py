@@ -41,8 +41,10 @@ class Dock:
         self.cv = tk.Canvas(self.win, bg=self.t.key, highlightthickness=0, bd=0,
                             cursor="hand2")
         self.cv.pack(fill="both", expand=True)
-        # 从资源管理器把 exe / 快捷方式拖到某个小球上即可加进该分区
+        # 从资源管理器把文件 / 快捷方式拖到某个小球上即可加进该分区。
+        # 顶层窗口和 canvas 子窗口都挂：Windows 的 WM_DROPFILES 有时会发给子窗口。
         self.drop = DropCatcher(self.win, self._on_drop)
+        self.drop_cv = DropCatcher(self.cv, self._on_drop)
 
         self.hits: list[dict] = []      # [{pid, cx, cy, name, count}]
         self.ball_px = self.t.ball
@@ -366,7 +368,7 @@ class Dock:
                                            self.app.sysdata.wallet,
                                            s.get("currency", ""))
             elif h["count"]:
-                text = "%s · %d 个软件" % (h["name"], h["count"])
+                text = "%s · %d 个项目" % (h["name"], h["count"])
             else:
                 text = "%s · 空分区" % h["name"]
             self.app.tip.show_later(text, sx, sy + int(h["cy"]))
@@ -416,7 +418,7 @@ class Dock:
             menu.add_command(label=open_label,
                              command=lambda: self.app.open_panel(p, h["cx"], h["cy"]))
             menu.add_separator()
-            menu.add_command(label="添加软件…", command=lambda: self.app.add_apps(p))
+            menu.add_command(label="添加软件或文件…", command=lambda: self.app.add_apps(p))
             menu.add_command(label="重命名…", command=lambda: self.app.rename_partition(p))
             menu.add_command(label="更换颜色…", command=lambda: self.app.pick_color(p))
             menu.add_command(label="清空此分区", command=lambda: self.app.clear_partition(p))
@@ -428,7 +430,7 @@ class Dock:
         else:
             menu.add_command(label="贴到最近的屏幕边缘", command=self.attach_nearest)
         menu.add_command(label="新建分区…", command=self.app.new_partition)
-        menu.add_command(label="扫描本机软件…", command=self.app.scan_apps)
+        menu.add_command(label="扫描桌面…", command=self.app.scan_apps)
         menu.add_separator()
         autostart = tk.BooleanVar(value=self.app.autostart_enabled())
         menu.add_checkbutton(label="开机自动启动", variable=autostart,
