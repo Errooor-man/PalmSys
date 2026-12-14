@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import os
 import tkinter as tk
 import tkinter.font as tkfont
 
@@ -479,7 +480,7 @@ class Panel:
         if self._add_rect is not None:
             x0, y0, x1, y1 = self._add_rect
             if x0 <= event.x <= x1 and y0 <= event.y <= y1:
-                self.app.tip.show_later("添加软件（电脑里挑 / 从桌面拖）",
+                self.app.tip.show_later("添加软件或文件（电脑里挑 / 从桌面拖）",
                                         self._win_pos[0], event.y_root)
                 return
         on_close = self._in_circle(event.x, event.y, self._close_hit, self.t.S(16))
@@ -564,7 +565,7 @@ class Panel:
         self.app.guard_click()
         pid = self.pid
         menu = tk.Menu(self.app.root, tearoff=0)
-        menu.add_command(label="添加软件…", command=lambda: self.app.add_apps(pid))
+        menu.add_command(label="添加软件或文件…", command=lambda: self.app.add_apps(pid))
         menu.add_command(label="重命名分区…", command=lambda: self.app.rename_partition(pid))
         menu.add_command(label="更换颜色…", command=lambda: self.app.pick_color(pid))
         menu.add_separator()
@@ -577,8 +578,11 @@ class Panel:
         menu = tk.Menu(self.app.root, tearoff=0)
         menu.add_command(label="打开",
                          command=lambda: self.app.launch_app(pid, app, close=False))
-        menu.add_command(label="以管理员身份运行",
-                         command=lambda: self.app.launch_app(pid, app, close=False, admin=True))
+        # 只有可执行文件才给「以管理员身份运行」，文档/图片不显示
+        if os.path.splitext(app.get("path", ""))[1].lower() in (
+                ".exe", ".bat", ".cmd", ".com", ".msc"):
+            menu.add_command(label="以管理员身份运行",
+                             command=lambda: self.app.launch_app(pid, app, close=False, admin=True))
         menu.add_command(label="打开文件所在位置",
                          command=lambda: self.app.reveal_app(app))
         menu.add_separator()

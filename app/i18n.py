@@ -114,6 +114,22 @@ _EN: dict[str, str] = {
     "以管理员身份运行": "Run as administrator",
     "开机自动启动": "Start with Windows", "卸载": "Uninstall",
     "卸载程序": "Uninstaller", "扫描本机软件": "Scan installed apps",
+    "文档": "Documents", "添加软件或文件…": "Add apps or files…",
+    "扫描桌面与软件…": "Scan desktop & apps…",
+    "添加软件或文件（电脑里挑 / 从桌面拖）":
+        "Add apps or files (pick from PC / drag from desktop)",
+    "选择要加入分区的程序或文件": "Pick apps or files to add",
+    "程序与快捷方式": "Programs & shortcuts",
+    "文档 / 图片 / 压缩包": "Documents / images / archives",
+    "只支持拖入程序、快捷方式、文档、图片或文件夹":
+        "Only programs, shortcuts, documents, images or folders can be dropped here",
+    "没有发现新的软件或文件。": "No new apps or files found.",
+    "扫描桌面与软件": "Scan desktop & apps",
+    "正在读取桌面上的软件与文件…": "Reading apps and files on the desktop…",
+    "正在读取开始菜单与桌面…": "Reading Start menu and desktop…",
+    "找到 %d 个项目，正在提取图标…": "Found %d items, extracting icons…",
+    "确定清空「%s」里的所有内容吗？": "Clear everything in «%s»?",
+    "找不到这个文件或程序：\n%s": "File or program not found:\n%s",
     "扫描本机软件…": "Scan installed apps…", "整理桌面": "Tidy desktop",
     "整理桌面 · 点一下": "Tidy desktop · click",
     "显示桌面图标（救急）": "Show desktop icons (rescue)",
@@ -513,8 +529,11 @@ _EN: dict[str, str] = {
     "点我：清空桌面 + 显示悬浮球":
         "Click me: clear the desktop and show the app balls",
     "已归入 %d 个软件": "Grouped %d apps",
+    "已归入 %d 个项目": "Grouped %d items",
     "桌面软件已归类，点一下小白开始整理":
         "Apps sorted — click the pet to start tidying.",
+    "桌面已归类，点一下小白开始整理":
+        "Desktop sorted — click the pet to start tidying.",
     "购物": "Shopping", "美食": "Food", "休闲": "Leisure", "特殊": "Special",
 
     # ---- 最近完成 / 结算面板
@@ -729,6 +748,7 @@ _RULES = [
     (re.compile(r"^兑换「(.+?)」，花费 (\d+)$"), r"Redeemed «\1» for \2"),
     (re.compile(r"^删除「(.+?)」$"), r"Delete «\1»"),
     (re.compile(r"^(.+?)×(\d+)$"), r"\1×\2"),
+    (re.compile(r"^(.+?)\s*·\s*(\d+)\s*个项目$"), r"\1 · \2 items"),
     (re.compile(r"^(.+?)\s*·\s*(\d+)\s*个软件$"), r"\1 · \2 apps"),
     (re.compile(r"^(.+?) · 空分区$"), r"\1 · empty"),
     (re.compile(r"^「(.+?)」$"), r"«\1»"),
