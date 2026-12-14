@@ -23,7 +23,7 @@ from .theme import Theme
 from .widgets import Tip, wrap
 
 APP_NAME = "掌上系统"
-APP_VERSION = "0.5.2"
+APP_VERSION = "0.5.3"
 AUTOSTART_NAME = "DesktopPartitionManager"
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
@@ -777,14 +777,18 @@ class Manager:
 
     def add_apps(self, pid: str) -> None:
         from tkinter import filedialog
+        prog_pat = "*.exe *.lnk *.bat *.cmd"
+        doc_pat = ("*.doc *.docx *.rtf *.txt *.md *.log *.csv *.pdf *.xls *.xlsx "
+                   "*.ppt *.pptx *.jpg *.jpeg *.png *.gif *.bmp *.webp "
+                   "*.zip *.rar *.7z")
+        # 默认过滤器 = 全部支持的类型（程序 + 文档 + 图片 + 压缩包），
+        # 否则文件对话框打开时只显示 exe/lnk，docx 看起来像"没找到"。
         files = filedialog.askopenfilenames(
             parent=self.root,
             title=i18n.T("选择要加入分区的程序或文件"),
-            filetypes=[(i18n.T("程序与快捷方式"), "*.exe *.lnk *.bat *.cmd"),
-                       (i18n.T("文档 / 图片 / 压缩包"),
-                        "*.doc *.docx *.rtf *.txt *.md *.pdf *.xls *.xlsx "
-                        "*.ppt *.pptx *.jpg *.jpeg *.png *.gif *.bmp *.webp "
-                        "*.zip *.rar *.7z"),
+            filetypes=[(i18n.T("全部支持的类型"), prog_pat + " " + doc_pat),
+                       (i18n.T("程序与快捷方式"), prog_pat),
+                       (i18n.T("文档 / 图片 / 压缩包"), doc_pat),
                        (i18n.T("所有文件"), "*.*")])
         if not files:
             return

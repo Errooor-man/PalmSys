@@ -9,6 +9,14 @@
 - 英文界面（分支 `feature/i18n-en`）
 - macOS 版本（分支 `feature/macos`）
 
+## [0.5.3] - 2026-12-14
+
+### 修复
+- **＋ → 从此电脑中添加… 看不到 docx / 图片等文件**：文件对话框**默认过滤器**原来是
+  「程序与快捷方式」（只显示 exe / lnk / bat / cmd），打开时文档被藏起来了。
+  现在默认过滤器改成「**全部支持的类型**」（程序 + 文档 + 图片 + 压缩包），
+  下拉里仍保留单独的「程序与快捷方式」「文档 / 图片 / 压缩包」「所有文件」。
+
 ## [0.5.2] - 2026-12-14
 
 ### 修复
@@ -303,6 +311,7 @@
 - 静默安装参数：`/S /DIR=… /NORUN /NOSHORTCUT`
 
 [未发布]: https://example.com/compare
+[0.5.3]: https://example.com/releases/tag/v0.5.3
 [0.5.2]: https://example.com/releases/tag/v0.5.2
 [0.5.1]: https://example.com/releases/tag/v0.5.1
 [0.5.0]: https://example.com/releases/tag/v0.5.0
