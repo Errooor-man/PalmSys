@@ -23,7 +23,7 @@ from .theme import Theme
 from .widgets import Tip, wrap
 
 APP_NAME = "掌上系统"
-APP_VERSION = "0.4.8"
+APP_VERSION = "0.4.9"
 AUTOSTART_NAME = "DesktopPartitionManager"
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
@@ -372,6 +372,14 @@ class Manager:
     # ------------------------------------------------------------ 设置
     def hide_taskbar_enabled(self) -> bool:
         return bool(self.store.data.setdefault("settings", {}).get("hide_taskbar", True))
+
+    def show_slot_enabled(self) -> bool:
+        """小白悬停时是否显示「梁文峰/梁文谷时间」（默认关）。"""
+        return bool(self.store.data.setdefault("settings", {}).get("show_slot", False))
+
+    def set_show_slot(self, on: bool) -> None:
+        self.store.data.setdefault("settings", {})["show_slot"] = bool(on)
+        self.store.save()
 
     def set_hide_taskbar(self, on: bool) -> None:
         self.store.data.setdefault("settings", {})["hide_taskbar"] = bool(on)

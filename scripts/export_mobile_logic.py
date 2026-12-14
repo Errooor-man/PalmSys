@@ -33,6 +33,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP = os.path.join(ROOT, "app")
 OUT = os.path.join(ROOT, "mobile_logic")
 CORE = os.path.join(OUT, "zs_core")
+TPL = os.path.join(ROOT, "scripts", "mobile_templates")
 
 LOGIC_FILES = ("system.py", "store.py", "peak.py", "i18n.py", "_build_lang.py")
 
@@ -70,6 +71,19 @@ __all__ = ["SystemData", "UserStore", "Store", "default_partitions",
            "peak", "i18n", "store", "system"]
 '''
     io.open(os.path.join(CORE, "__init__.py"), "w", encoding="utf-8").write(init)
+
+
+def install_templates() -> None:
+    """README / selfcheck 的模板放在 scripts/mobile_templates/（进 git），
+    这样 mobile_logic/ 被清掉也能一条命令恢复。"""
+    version = read_version()
+    rd = os.path.join(TPL, "README.md")
+    if os.path.exists(rd):
+        text = io.open(rd, encoding="utf-8").read().replace("{{VERSION}}", version)
+        io.open(os.path.join(OUT, "README.md"), "w", encoding="utf-8").write(text)
+    sc = os.path.join(TPL, "selfcheck.py")
+    if os.path.exists(sc):
+        shutil.copy2(sc, os.path.join(OUT, "selfcheck.py"))
 
 
 def build_defaults() -> dict:
@@ -170,6 +184,9 @@ def main() -> int:
         json.dumps(build_i18n_table(), ensure_ascii=False, indent=1))
     io.open(os.path.join(OUT, "version.txt"), "w", encoding="utf-8").write(
         read_version() + "\n")
+
+    os.makedirs(OUT, exist_ok=True)
+    install_templates()
 
     selfcheck = os.path.join(OUT, "selfcheck.py")
     if not os.path.exists(selfcheck):

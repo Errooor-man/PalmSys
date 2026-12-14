@@ -9,6 +9,13 @@
 - 英文界面（分支 `feature/i18n-en`）
 - macOS 版本（分支 `feature/macos`）
 
+## [0.4.9] - 2026-12-14
+
+### 新增
+- **小白右键菜单新增「显示时段（梁文峰/梁文谷时间）」** 勾选项，**默认不勾**。
+  勾上后，鼠标停在小白上才会在气泡第二行显示 `当前为梁文谷时间 · 半价`（英文版 `Current: idle time · half price`）；
+  不勾就一直不显示。开关保存在 `config.json` 的 `settings.show_slot`，重启后保持。
+
 ## [未发布] - 2026-12-14
 
 ### 新增
@@ -263,6 +270,7 @@
 - 静默安装参数：`/S /DIR=… /NORUN /NOSHORTCUT`
 
 [未发布]: https://example.com/compare
+[0.4.9]: https://example.com/releases/tag/v0.4.9
 [0.4.8]: https://example.com/releases/tag/v0.4.8
 [0.4.7]: https://example.com/releases/tag/v0.4.7
 [0.4.6]: https://example.com/releases/tag/v0.4.6
