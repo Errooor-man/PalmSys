@@ -45,7 +45,7 @@ app's default language on first run. Features are identical; you can switch any 
 
 | 文件 | SHA-256 |
 | --- | --- |
-| 0.5.3 中英双语 | `B955458D5A17FB60E80049B431A6A870065DDC1BBF67FCB9C33D206538741C41` |
+| 0.5.3 中英双语 | `24A55C267CAEE19344F1D74D9352365B77F26BC7F08A43F659971B28CBEBBC14` |
 
 ## 使用 / Usage
 

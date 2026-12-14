@@ -125,7 +125,7 @@ _EN: dict[str, str] = {
         "Add apps or files (pick from PC / drag from desktop)",
     "选择要加入分区的程序或文件": "Pick apps or files to add",
     "程序与快捷方式": "Programs & shortcuts",
-    "全部支持的类型": "All supported types",
+    "全部支持的类型": "All supported types", "所有文件": "All files",
     "文档 / 图片 / 压缩包": "Documents / images / archives",
     "只支持拖入程序、快捷方式、文档、图片或文件夹":
         "Only programs, shortcuts, documents, images or folders can be dropped here",
