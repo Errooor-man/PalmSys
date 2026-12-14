@@ -23,7 +23,7 @@ from .theme import Theme
 from .widgets import Tip, wrap
 
 APP_NAME = "掌上系统"
-APP_VERSION = "0.5.1"
+APP_VERSION = "0.5.2"
 AUTOSTART_NAME = "DesktopPartitionManager"
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
@@ -420,8 +420,17 @@ class Manager:
             except Exception:
                 pass
 
+    def docs_partition(self) -> dict:
+        """拿「文档」分区，没有就新建（拖到小白上时自动放这里）。"""
+        for p in self.store.partitions:
+            if p.get("name") == "文档":
+                return p
+        return self.store.add_partition("文档", color=len(self.store.partitions))
+
     def _apply_drop(self, paths, point, pid) -> None:
-        if pid is None:  # 落在悬浮球列上：按落点找是哪个球
+        if pid == "__docs__":   # 拖到小白上：统一放「文档」
+            pid = self.docs_partition()["id"]
+        elif pid is None:  # 落在悬浮球列上：按落点找是哪个球
             if not self.dock.visible:
                 return
             hit = self.dock.hit(point[0], point[1])
