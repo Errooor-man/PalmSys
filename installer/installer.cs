@@ -26,7 +26,7 @@ static class Program
 {
     const string PAYLOAD = "payload.zip";
     //: 版本号（改版本就改这里；和 app/manager.py 的 APP_VERSION 保持一致）
-    const string APP_VERSION = "0.5.0";
+    const string APP_VERSION = "0.5.1";
 
     //: 安装界面 / 装完后的程序默认语言；启动时按系统语言猜一个，用户可改
     internal static bool English = System.Globalization.CultureInfo
