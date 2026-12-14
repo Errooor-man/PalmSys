@@ -116,6 +116,11 @@ _EN: dict[str, str] = {
     "卸载程序": "Uninstaller", "扫描本机软件": "Scan installed apps",
     "文档": "Documents", "添加软件或文件…": "Add apps or files…",
     "扫描桌面与软件…": "Scan desktop & apps…",
+    "扫描桌面…": "Scan desktop…", "扫描桌面": "Scan desktop",
+    "正在读取桌面上的软件与文件…": "Reading apps and files on the desktop…",
+    "请把文件拖到某个小球上再松手": "Drop the file directly on a ball",
+    "这些内容已经在该分区里了": "Those items are already in this section",
+    "没有可以加入的内容": "Nothing to add",
     "添加软件或文件（电脑里挑 / 从桌面拖）":
         "Add apps or files (pick from PC / drag from desktop)",
     "选择要加入分区的程序或文件": "Pick apps or files to add",

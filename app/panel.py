@@ -83,8 +83,9 @@ class Panel:
             self.cv.bind("<Motion>", self.on_move)
             self.cv.bind("<Leave>", self.on_leave)
             self.win.attributes("-alpha", t.panel_alpha)
-            # 拖文件到面板里 = 加进这个分区
+            # 拖文件到面板里 = 加进这个分区（顶层 + canvas 都挂）
             self.drop = DropCatcher(self.win, self._on_drop)
+            self.drop_cv = DropCatcher(self.cv, self._on_drop)
 
         self._size = (w, h)
         self.win.geometry("%dx%d" % (w, h))

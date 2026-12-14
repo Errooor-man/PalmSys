@@ -23,7 +23,7 @@ from .theme import Theme
 from .widgets import Tip, wrap
 
 APP_NAME = "掌上系统"
-APP_VERSION = "0.5.0"
+APP_VERSION = "0.5.1"
 AUTOSTART_NAME = "DesktopPartitionManager"
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
@@ -426,6 +426,7 @@ class Manager:
                 return
             hit = self.dock.hit(point[0], point[1])
             if not hit or not hit["pid"]:
+                self.toast("请把文件拖到某个小球上再松手")
                 return
             pid = hit["pid"]
         part = self.store.get(pid)
@@ -436,17 +437,19 @@ class Manager:
         for path in paths:
             if not path:
                 continue
-            is_dir = os.path.isdir(path)
-            if not is_dir and os.path.splitext(path)[1].lower() not in DROP_SUFFIXES:
-                skipped += 1
-                continue
+            # 不再按扩展名白名单过滤：文档、图片、压缩包、任意文件都能放进去
             name = self.entry_name(path)
             app = {"name": name, "path": path, "args": ""}
             if self.store.add_app(pid, app):
                 added.append(name)
                 self._prepare_icon(app)
+            else:
+                skipped += 1
         if not added:
-            self.toast("只支持拖入程序、快捷方式、文档、图片或文件夹")
+            if skipped:
+                self.toast("这些内容已经在该分区里了")
+            else:
+                self.toast("没有可以加入的内容")
             return
         self.rebuild_panel(pid)
         self.dock.rebuild()
@@ -858,8 +861,8 @@ class Manager:
             return
         self._scanning = True
         dlg = None if silent else dialogs.ProgressDialog(
-            self, i18n.T("扫描桌面与软件"),
-            i18n.T("正在读取桌面上的软件与文件…") if desktop_only else i18n.T("正在读取开始菜单与桌面…"))
+            self, i18n.T("扫描桌面"),
+            i18n.T("正在读取桌面上的软件与文件…"))
         q: queue.Queue = queue.Queue()
         icon_size = self.theme.icon
         icon_dir = self.icon_dir

@@ -56,16 +56,10 @@ RULES = [
 ]
 
 
-def _roots(desktop_only: bool = False):
+def _roots(desktop_only: bool = True):
+    """只扫桌面（当前用户桌面 + 公共桌面），**不再扫开始菜单**。
+    参数 desktop_only 只为兼容旧调用保留。"""
     out = []
-    if not desktop_only:
-        for env in ("ProgramData", "APPDATA"):
-            base = os.environ.get(env)
-            if not base:
-                continue
-            p = os.path.join(base, "Microsoft", "Windows", "Start Menu", "Programs")
-            if os.path.isdir(p):
-                out.append(p)
     for env in ("USERPROFILE", "PUBLIC"):
         base = os.environ.get(env)
         if not base:
@@ -84,9 +78,8 @@ def _should_skip(name: str) -> bool:
 def collect(limit: int = 90, desktop_only: bool = False) -> list[dict]:
     """收集候选软件 + 桌面文件，返回 [{'name','path'}]。
 
-    desktop_only=True 时只扫桌面（第一次启动默认就只扫桌面上的软件和文件）。
-    桌面上的文档 / 图片 / 压缩包也会被收进来（文件保留扩展名，方便区分）；
-    开始菜单只收 .lnk / .exe。
+    只扫桌面（用户桌面 + 公共桌面）：快捷方式 / exe，以及桌面上的文档 / 图片 /
+    压缩包（文件保留扩展名）。不在桌面上的东西（开始菜单里的程序等）不会被收进来。
     """
     found: list[dict] = []
     seen: set[str] = set()

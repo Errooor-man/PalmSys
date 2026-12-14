@@ -41,8 +41,10 @@ class Dock:
         self.cv = tk.Canvas(self.win, bg=self.t.key, highlightthickness=0, bd=0,
                             cursor="hand2")
         self.cv.pack(fill="both", expand=True)
-        # 从资源管理器把 exe / 快捷方式拖到某个小球上即可加进该分区
+        # 从资源管理器把文件 / 快捷方式拖到某个小球上即可加进该分区。
+        # 顶层窗口和 canvas 子窗口都挂：Windows 的 WM_DROPFILES 有时会发给子窗口。
         self.drop = DropCatcher(self.win, self._on_drop)
+        self.drop_cv = DropCatcher(self.cv, self._on_drop)
 
         self.hits: list[dict] = []      # [{pid, cx, cy, name, count}]
         self.ball_px = self.t.ball
@@ -428,7 +430,7 @@ class Dock:
         else:
             menu.add_command(label="贴到最近的屏幕边缘", command=self.attach_nearest)
         menu.add_command(label="新建分区…", command=self.app.new_partition)
-        menu.add_command(label="扫描桌面与软件…", command=self.app.scan_apps)
+        menu.add_command(label="扫描桌面…", command=self.app.scan_apps)
         menu.add_separator()
         autostart = tk.BooleanVar(value=self.app.autostart_enabled())
         menu.add_checkbutton(label="开机自动启动", variable=autostart,

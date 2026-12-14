@@ -11,7 +11,7 @@ Installer packages you can just double-click.
 ```
 安装程序(Installation program)/
 ├─ README.md                                  ← 本文件
-├─ 掌上系统-0.5.0-安装程序-中英双语.exe         ← 当前版本（一个包，装的时候选语言）
+├─ 掌上系统-0.5.1-安装程序-中英双语.exe         ← 当前版本（一个包，装的时候选语言）
 └─ Windows/
    └─ 掌上系统-0.3.5-安装程序.exe               ← 旧版（仅中文），保留备用
 ```
@@ -38,14 +38,14 @@ app's default language on first run. Features are identical; you can switch any 
 
 | 版本 | 文件 | 语言 | 大小 |
 | --- | --- | --- | --- |
-| **0.5.0** | `掌上系统-0.5.0-安装程序-中英双语.exe` | 中文 + English（安装时选） | 20.5 MB |
+| **0.5.1** | `掌上系统-0.5.1-安装程序-中英双语.exe` | 中文 + English（安装时选） | 20.5 MB |
 | 0.3.5 | `Windows/掌上系统-0.3.5-安装程序.exe` | 中文 | 20.5 MB |
 
 ### 文件校验 / SHA-256
 
 | 文件 | SHA-256 |
 | --- | --- |
-| 0.5.0 中英双语 | `27D778ED738FB2F78D3044C6CCE83E9EF06174CEC270621C2247D40F42C2E5F6` |
+| 0.5.1 中英双语 | `FD9CCD830C4814060A802FD3B9B361FE113BB7AF501F764D0D71497163C8D2A3` |
 
 ## 使用 / Usage
 
@@ -55,8 +55,8 @@ app's default language on first run. Features are identical; you can switch any 
 **静默安装 / Silent install**（`/LANG` 选语言，不写就跟随系统）：
 
 ```bat
-掌上系统-0.5.0-安装程序-中英双语.exe /S /DIR="D:\某个目录" /LANG=zh /NORUN /NOSHORTCUT
-掌上系统-0.5.0-安装程序-中英双语.exe /S /DIR="D:\some\dir" /LANG=en /NORUN /NOSHORTCUT
+掌上系统-0.5.1-安装程序-中英双语.exe /S /DIR="D:\某个目录" /LANG=zh /NORUN /NOSHORTCUT
+掌上系统-0.5.1-安装程序-中英双语.exe /S /DIR="D:\some\dir" /LANG=en /NORUN /NOSHORTCUT
 ```
 
 **卸载 / Uninstall**：开始菜单里的「卸载 掌上系统」/ “Uninstall Palm System”，或安装目录里的 `卸载.exe`

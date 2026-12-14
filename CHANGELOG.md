@@ -9,6 +9,18 @@
 - 英文界面（分支 `feature/i18n-en`）
 - macOS 版本（分支 `feature/macos`）
 
+## [0.5.1] - 2026-12-14
+
+### 修复
+- **扫描只扫桌面**：`scanner.py` 不再扫开始菜单，只收集**当前用户桌面 + 公共桌面**上的
+  快捷方式 / exe / 文档 / 图片 / 压缩包；菜单文字改为「扫描桌面…」。
+- **docx 等文件拖不进去**：
+  - 拖放**取消了扩展名白名单**，任何文件都能拖进小球 / 面板（之前 `zip/rar/7z/webp` 会被拒）；
+  - 顶层窗口和 **canvas 子窗口都挂 `DropCatcher`**——有些系统 `WM_DROPFILES` 发给子窗口，
+    以前只挂了顶层，导致"拖上去没反应"；
+  - 拖放失败时给出提示（没有落在小球上 / 已在该分区 / 没有可加入的内容），不再静默。
+- 「扫描桌面」会把桌面上的 `docx / pptx / pdf / xlsx / jpg …` 收进**「文档」**分区（0.5.0 已有）。
+
 ## [0.5.0] - 2026-12-14
 
 ### 新增
@@ -283,6 +295,7 @@
 - 静默安装参数：`/S /DIR=… /NORUN /NOSHORTCUT`
 
 [未发布]: https://example.com/compare
+[0.5.1]: https://example.com/releases/tag/v0.5.1
 [0.5.0]: https://example.com/releases/tag/v0.5.0
 [0.4.8]: https://example.com/releases/tag/v0.4.8
 [0.4.7]: https://example.com/releases/tag/v0.4.7
