@@ -771,8 +771,11 @@ def install_hooks() -> None:
     global _HOOKED
     if _HOOKED:
         return
+    try:
+        import tkinter as tk
+    except Exception:                 # 没有 tk 的环境（比如移动端导出）只跳过 UI 钩子
+        return
     _HOOKED = True
-    import tkinter as tk
 
     def wrap_widget(cls):
         orig = cls.__init__

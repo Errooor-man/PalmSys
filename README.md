@@ -1190,3 +1190,18 @@ powershell -ExecutionPolicy Bypass -File scripts\build_installer.ps1   # dist\�
 | `scripts/seed.py` | 不启动界面，直接扫描并写入 `config.json` |
 | `scripts/shot.py` | 启动界面 → 打开指定分区 → 截屏（`python scripts/shot.py panel:办公 out.png`） |
 | `scripts/final_shots.py` | 生成 README 用的两张截图 |
+| `scripts/export_mobile_logic.py` | 导出移动端业务逻辑层到 `mobile_logic/`（不进 git，见下） |
+
+### 移动端 / Mobile
+
+`mobile_logic/` 是给 Android / iOS 工作台用的**业务逻辑层快照**（不进 git，已写进 `.gitignore`），
+由脚本生成：
+
+```powershell
+python scripts\export_mobile_logic.py
+```
+
+里面包含纯逻辑包 `zs_core/`（`system.py` 任务/成就/商店/便条/记录/结算、`store.py` 分区、`peak.py` 时段、
+`i18n.py` 翻译表）、中英两套初始数据 `defaults.json`、翻译表 `i18n_table.json`、无界面自检 `selfcheck.py`
+以及移植指南 `README.md`（数据格式、140+ API、必须重写的平台相关部分、Android/iOS 注意点）。
+详见 [`mobile_logic/README.md`](mobile_logic/README.md)（该文件本地生成，不在仓库里）。
