@@ -9,6 +9,16 @@
 - 英文界面（分支 `feature/i18n-en`）
 - macOS 版本（分支 `feature/macos`）
 
+## [未发布] - 2026-12-14
+
+### 新增
+- **移动端业务逻辑层导出**：`scripts/export_mobile_logic.py` 把 `system.py` / `store.py` / `peak.py` /
+  `i18n.py` 拷成独立包 `mobile_logic/zs_core/`，并生成 `defaults.json`（中英两套初始数据）、
+  `i18n_table.json`、`version.txt`、`selfcheck.py` 与移植指南 `README.md`。
+  `mobile_logic/` 已加入 `.gitignore`，不进仓库；Android / iOS 工作台直接拷这个文件夹即可。
+- `i18n.install_hooks()` 在没有 tkinter 的环境下会直接跳过（方便导出到移动端逻辑层）。
+- README「开发辅助」补了移动端一节。
+
 ## [0.4.8] - 2026-12-12
 
 ### 新增
