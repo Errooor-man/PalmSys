@@ -77,7 +77,8 @@ class Store:
             })
         return {"version": 1, "dock": {"x": 40, "y": 120, "edge": None},
                 "focus": {"on": False}, "button": {}, "page": {},
-                "settings": {"hide_taskbar": True}, "partitions": parts}
+                "settings": {"hide_taskbar": True, "show_slot": False},
+                "partitions": parts}
 
     def _normalize(self) -> None:
         used: set = set()
@@ -98,6 +99,7 @@ class Store:
         self.data.setdefault("page", {})
         settings = self.data.setdefault("settings", {})
         settings.setdefault("hide_taskbar", True)
+        settings.setdefault("show_slot", False)
 
     def save(self) -> None:
         os.makedirs(os.path.dirname(self.path), exist_ok=True)

@@ -301,6 +301,7 @@ _EN: dict[str, str] = {
     "临时露出桌面": "Peek at desktop", "关闭面板": "Close panel",
     "开着掌上系统时自动隐藏任务栏": "Hide the taskbar while tidying",
     "整理时自动隐藏任务栏": "Hide the taskbar while tidying",
+    "显示时段（梁文峰/梁文谷时间）": "Show peak / idle time on hover",
     "整理时隐藏任务栏": "Hide the taskbar while tidying",
     "没有找到任何软件": "No apps found",
     "扫描完成": "Scan finished", "扫描失败": "Scan failed",
@@ -475,6 +476,7 @@ _EN: dict[str, str] = {
     # ---- 右键菜单（小白 / 悬浮球 / 面板）
     "还原桌面": "Restore desktop", "整理桌面": "Tidy desktop",
     "整理时自动隐藏任务栏": "Hide the taskbar while tidying",
+    "显示时段（梁文峰/梁文谷时间）": "Show peak / idle time on hover",
     "显示桌面图标（救急）": "Show desktop icons (rescue)",
     "重启资源管理器（修桌面卡顿）": "Restart Explorer (fix lag)",
     "开机自动启动": "Start with Windows",
