@@ -10,6 +10,7 @@ import time
 #: 默认分区（name 的中文原文；英文版在建档时换成英文，见 default_partitions()）
 DEFAULT_PARTITIONS = [
     {"name": "办公", "color": 0, "name_en": "Office"},
+    {"name": "文档", "color": 7, "name_en": "Documents"},
     {"name": "设计", "color": 1, "name_en": "Design"},
     {"name": "开发", "color": 2, "name_en": "Development"},
     {"name": "工具", "color": 3, "name_en": "Tools"},

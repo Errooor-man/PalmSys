@@ -9,6 +9,19 @@
 - 英文界面（分支 `feature/i18n-en`）
 - macOS 版本（分支 `feature/macos`）
 
+## [0.5.0] - 2026-12-14
+
+### 新增
+- **小球 / 面板里可以放文档、图片、压缩包了**：`docx / doc / pptx / ppt / pdf / xlsx / xls / txt / md / csv / rtf`
+  以及 `jpg / jpeg / png / gif / bmp / webp`、`zip / rar / 7z`。
+  - 从桌面 / 资源管理器**拖进小球或面板**即可（之前只认程序、快捷方式和 txt）；
+  - 右键小球 / 面板「**添加软件或文件…**」（原「添加软件…」）文件选择器加入了这些类型；
+  - 文件**保留扩展名**显示（`报告.docx`、`照片.jpg`），点了用系统默认程序打开；
+  - 文件项的右键菜单不再出现「以管理员身份运行」（只对 exe/bat/cmd 显示）；
+  - **「扫描桌面与软件…」**（原「扫描本机软件…」）会把桌面上的这些文件一起收进默认的**「文档」**分区；
+    新档案的默认分区里也多了「文档」。
+  - 小球提示改成 `办公 · 5 个项目`（英文 `Office · 5 items`）。
+
 ## [0.4.9] - 2026-12-14
 
 ### 新增
@@ -270,7 +283,7 @@
 - 静默安装参数：`/S /DIR=… /NORUN /NOSHORTCUT`
 
 [未发布]: https://example.com/compare
-[0.4.9]: https://example.com/releases/tag/v0.4.9
+[0.5.0]: https://example.com/releases/tag/v0.5.0
 [0.4.8]: https://example.com/releases/tag/v0.4.8
 [0.4.7]: https://example.com/releases/tag/v0.4.7
 [0.4.6]: https://example.com/releases/tag/v0.4.6

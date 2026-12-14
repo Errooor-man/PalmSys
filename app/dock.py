@@ -366,7 +366,7 @@ class Dock:
                                            self.app.sysdata.wallet,
                                            s.get("currency", ""))
             elif h["count"]:
-                text = "%s · %d 个软件" % (h["name"], h["count"])
+                text = "%s · %d 个项目" % (h["name"], h["count"])
             else:
                 text = "%s · 空分区" % h["name"]
             self.app.tip.show_later(text, sx, sy + int(h["cy"]))
@@ -416,7 +416,7 @@ class Dock:
             menu.add_command(label=open_label,
                              command=lambda: self.app.open_panel(p, h["cx"], h["cy"]))
             menu.add_separator()
-            menu.add_command(label="添加软件…", command=lambda: self.app.add_apps(p))
+            menu.add_command(label="添加软件或文件…", command=lambda: self.app.add_apps(p))
             menu.add_command(label="重命名…", command=lambda: self.app.rename_partition(p))
             menu.add_command(label="更换颜色…", command=lambda: self.app.pick_color(p))
             menu.add_command(label="清空此分区", command=lambda: self.app.clear_partition(p))
@@ -428,7 +428,7 @@ class Dock:
         else:
             menu.add_command(label="贴到最近的屏幕边缘", command=self.attach_nearest)
         menu.add_command(label="新建分区…", command=self.app.new_partition)
-        menu.add_command(label="扫描本机软件…", command=self.app.scan_apps)
+        menu.add_command(label="扫描桌面与软件…", command=self.app.scan_apps)
         menu.add_separator()
         autostart = tk.BooleanVar(value=self.app.autostart_enabled())
         menu.add_checkbutton(label="开机自动启动", variable=autostart,
