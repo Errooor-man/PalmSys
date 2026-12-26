@@ -54,4 +54,4 @@ uuid, winreg, winsound, zlib`
 
 - 没有引入任何 GPL/AGPL/LGPL 代码；
 - 没有抄袭的代码片段（`app/raster.py`、`app/png.py` 等是作者手写的纯 Python 实现）；
-- 没有使用图标字体（icon font）、没有外部 UI 框架、没有网络请求。
+- 没有使用图标字体（icon font）、没有外部 UI 框架；除可选的 AI 助手（默认关闭，请求发往用户在设置里自行配置的模型接口）外没有网络请求。

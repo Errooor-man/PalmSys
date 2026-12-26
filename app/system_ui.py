@@ -3837,6 +3837,7 @@ class SystemPage:
                                          height=h - t.S(110))
         self.nav_buttons = {}
         for key, label in (("overview", "概　览"), ("tasks", "任　务"),
+                           ("goals", "目　标"),
                            ("attrs", "属　性"), ("shop", "商　店"),
                            ("items", "物　品"), ("achv", "成　就"),
                            ("notes", "便　条"), ("guide", "新　手"),
@@ -4406,6 +4407,286 @@ class SystemPage:
     def reload(self):
         self.data = self.app.sysdata
         self.show(self.tab)
+
+    # ------------------------------------------------------------ 目标 / AI 助手
+    def save_ai_cfg(self):
+        app = self.app
+        base = (self.ai_base_var.get() or "").strip()
+        model = (self.ai_model_var.get() or "").strip()
+        app.save_ai_settings(
+            enabled=bool(self.ai_enabled_var.get()),
+            auto_start=bool(self.ai_auto_var.get()),
+            base_url=base or app.ai_settings().get("base_url") or "",
+            model=model or app.ai_settings().get("model") or "",
+            api_key=(self.ai_key_var.get() or "").strip())
+        app.toast("AI 设置已保存")
+        self.show("settings")
+
+    @staticmethod
+    def _norm_deadline(text) -> str:
+        m = re.search(r"(\d{4})-(\d{1,2})-(\d{1,2})", str(text or ""))
+        if not m:
+            return ""
+        try:
+            return dt.date(int(m.group(1)), int(m.group(2)),
+                           int(m.group(3))).isoformat()
+        except Exception:
+            return ""
+
+    def _goal_specs(self, g=None) -> list:
+        g = g or {}
+        return [
+            {"key": "goal", "label": "你的大目标", "type": "multiline",
+             "hint": "比如：考上 XX 大学 / 拿到 XX 工作机会（会发送给你配置的 AI 服务）",
+             "default": g.get("title", "")},
+            {"key": "profile", "label": "你的个人情况", "type": "multiline",
+             "hint": "目前水平、每天能投入多久、弱项、截止时间…（也会发送给 AI）",
+             "default": g.get("profile", "")},
+            {"key": "deadline", "label": "截止日期（可选）", "type": "text",
+             "hint": "YYYY-MM-DD", "default": g.get("deadline", "")},
+        ]
+
+    def _goal_new(self):
+        dlg = FormDialog(self, i18n.T("新建大目标（AI 规划）"),
+                         self._goal_specs(), values={})
+        r = dlg.result
+        if not r:
+            return
+        title = (r.get("goal") or "").strip()
+        if not title:
+            self.app.toast("先写下你的大目标")
+            return
+        self.app.ai_plan_goal(title, (r.get("profile") or "").strip(),
+                              self._norm_deadline(r.get("deadline")))
+
+    def _goal_edit(self, gid: str):
+        g = self.data.goal_by_id(gid)
+        if not g:
+            return
+        dlg = FormDialog(self, i18n.T("编辑大目标"), self._goal_specs(g),
+                         values={"goal": g.get("title", ""),
+                                 "profile": g.get("profile", ""),
+                                 "deadline": g.get("deadline", "")})
+        r = dlg.result
+        if not r:
+            return
+        title = (r.get("goal") or "").strip()
+        if not title:
+            self.app.toast("先写下你的大目标")
+            return
+        self.data.update_goal(gid, title=title,
+                              profile=(r.get("profile") or "").strip(),
+                              deadline=self._norm_deadline(r.get("deadline")))
+        self.show("goals")
+        self.app.toast("大目标已更新")
+
+    def _goal_delete(self, gid: str):
+        g = self.data.goal_by_id(gid)
+        if not g:
+            return
+        dlg = dialogs.MessageDialog(
+            self.app, i18n.T("删除大目标"),
+            i18n.T("确定删除大目标「%s」吗？关联的任务不会被删除。")
+            % g.get("title", ""), danger=True)
+        if not dlg.result:
+            return
+        self.data.del_goal(gid)
+        self.show("goals")
+        self.app.toast("已删除大目标")
+
+    def _goal_adjust(self, gid: str = ""):
+        self.app.ai_adjust_now(gid)
+
+    def _tab_goals(self):
+        t = self.t
+        app = self.app
+        scroll = ScrollFrame(self.content, BG)
+        scroll.pack(fill="both", expand=True)
+        box = scroll.inner
+
+        self._label(box, "AI 助手", 13, FG, True, bg=BG).pack(
+            anchor="w", pady=(0, t.S(4)))
+        desc = self._label(
+            box,
+            "系统自动规划分配任务：告诉系统你的大目标和你的个人情况，AI 会按你自设的难度等级"
+            "生成每日、限时、特殊、无尽任务，并每天给出增删调整；你可以逐条接受或拒绝。",
+            10, TEXT_MID, justify="left", bg=BG)
+        desc.configure(wraplength=t.S(540))
+        desc.pack(anchor="w", pady=(0, t.S(10)))
+
+        # 状态 + 两个入口
+        card = self._card(box, (0, t.S(12)))
+        row = tk.Frame(card, bg=CARD)
+        row.pack(fill="x", padx=t.S(16), pady=t.S(12))
+        cfg = app.ai_settings()
+        if app.ai_ready():
+            status = i18n.T("AI 已启用（模型：%s）") % (cfg.get("model") or "")
+        elif cfg.get("enabled"):
+            status = i18n.T("AI 已启用，但还没有填好 API Key / 模型（去设置里填）")
+        else:
+            status = i18n.T("AI 未启用（去 设置 → AI 助手 里启用并填写 API Key）")
+        self._label(row, status, 10, TEXT_MID).pack(side="left")
+        self._button(row, "今日调整（AI）", lambda: self._goal_adjust(""),
+                     "primary").pack(side="right")
+        self._button(row, "新建大目标（AI 规划…）", self._goal_new,
+                     "ghost").pack(side="right", padx=t.S(6))
+        if getattr(app, "_ai_busy", False):
+            self._label(row, i18n.T("AI 正在思考…"), 10, DIM).pack(
+                side="left", padx=t.S(10))
+
+        # 待确认的任务调整
+        pending = self.data.pending()
+        title = (i18n.T("待确认的任务调整（%d）") % len(pending)) \
+            if pending else i18n.T("待确认的任务调整")
+        self._label(box, title, 13, FG, True, bg=BG).pack(
+            anchor="w", pady=(0, t.S(6)))
+        if not pending:
+            c = self._card(box, (0, t.S(12)))
+            f = tk.Frame(c, bg=CARD)
+            f.pack(fill="x", padx=t.S(16), pady=t.S(10))
+            self._label(f, "暂无待确认的任务调整。", 10, DIM).pack(anchor="w")
+        else:
+            bar = tk.Frame(box, bg=BG)
+            bar.pack(fill="x", pady=(0, t.S(4)))
+            self._button(bar, "全部接受", app.accept_all_ai, "ok").pack(
+                side="right")
+            self._button(bar, "全部拒绝", app.reject_all_ai, "danger").pack(
+                side="right", padx=t.S(6))
+            for item in pending:
+                self._pending_card(box, item)
+
+        # 大目标
+        goals = self.data.goals()
+        gtitle = (i18n.T("大目标（%d）") % len(goals)) if goals \
+            else i18n.T("大目标")
+        self._label(box, gtitle, 13, FG, True, bg=BG).pack(
+            anchor="w", pady=(t.S(6), t.S(6)))
+        if not goals:
+            c = self._card(box, (0, t.S(12)))
+            f = tk.Frame(c, bg=CARD)
+            f.pack(fill="x", padx=t.S(16), pady=t.S(10))
+            lbl = self._label(
+                f,
+                "还没有大目标。点上面的「新建大目标（AI 规划…）」，把你的目标和情况告诉 AI，"
+                "它会帮你拆成每日 / 限时 / 特殊 / 无尽任务。",
+                10, DIM, justify="left", bg=CARD)
+            lbl.configure(wraplength=t.S(520))
+            lbl.pack(anchor="w")
+        for g in goals:
+            self._goal_card(box, g)
+
+    def _pending_card(self, box, p: dict):
+        t = self.t
+        card = self._card(box, (0, t.S(8)))
+        body = tk.Frame(card, bg=CARD)
+        body.pack(fill="x", padx=t.S(16), pady=t.S(10))
+        op = p.get("op")
+        task = p.get("task") or {}
+        if op == "add":
+            kind = task.get("kind", "daily")
+            kind_label = {"daily": "每日", "timed": "限时", "once": "特殊",
+                          "endless": "无尽"}.get(kind, kind)
+            level = i18n.T(self.data.auto_level_name(task.get("level") or "")) or "—"
+            head = tk.Frame(body, bg=CARD)
+            head.pack(fill="x")
+            self._label(head, i18n.T("＋ 新增「%s」") % task.get("name", ""),
+                        12, FG, True).pack(side="left")
+            self._label(head, i18n.T("%s · 难度：%s")
+                        % (i18n.T(kind_label), level), 10, TEXT_MID).pack(
+                side="left", padx=t.S(10))
+            self._button(head, "接受",
+                         lambda pid=p.get("id", ""): self.app.accept_ai(pid),
+                         "ok").pack(side="right")
+            self._button(head, "拒绝",
+                         lambda pid=p.get("id", ""): self.app.reject_ai(pid),
+                         "danger").pack(side="right", padx=t.S(6))
+            meta = []
+            if task.get("due"):
+                meta.append(i18n.T("截止：%s") % task["due"])
+            if task.get("period") and int(task.get("period") or 1) > 1:
+                meta.append(i18n.T("周期：每 %s 天") % task["period"])
+            if task.get("target") and int(task.get("target") or 1) > 1:
+                meta.append(i18n.T("目标次数：%s") % task["target"])
+            if task.get("mode") == "timer":
+                meta.append(i18n.T("计时 %s 分钟") % task.get("timer_minutes", 25))
+            if meta:
+                self._label(body, " · ".join(meta), 9, DIM).pack(
+                    anchor="w", pady=(t.S(3), 0))
+            if task.get("desc"):
+                lbl = self._label(body, task.get("desc", ""), 10, TEXT_MID,
+                                  justify="left")
+                lbl.configure(wraplength=t.S(520))
+                lbl.pack(anchor="w", pady=(t.S(3), 0))
+        else:
+            head = tk.Frame(body, bg=CARD)
+            head.pack(fill="x")
+            self._label(head, i18n.T("－ 删除「%s」")
+                        % p.get("name", ""), 12, FG, True).pack(side="left")
+            self._button(head, "接受",
+                         lambda pid=p.get("id", ""): self.app.accept_ai(pid),
+                         "ok").pack(side="right")
+            self._button(head, "拒绝",
+                         lambda pid=p.get("id", ""): self.app.reject_ai(pid),
+                         "danger").pack(side="right", padx=t.S(6))
+            if p.get("reason"):
+                lbl = self._label(body, p.get("reason", ""), 10, TEXT_MID,
+                                  justify="left")
+                lbl.configure(wraplength=t.S(520))
+                lbl.pack(anchor="w", pady=(t.S(3), 0))
+
+    def _goal_card(self, box, g: dict):
+        t = self.t
+        card = self._card(box, (0, t.S(10)))
+        body = tk.Frame(card, bg=CARD)
+        body.pack(fill="x", padx=t.S(16), pady=t.S(10))
+        head = tk.Frame(body, bg=CARD)
+        head.pack(fill="x")
+        self._label(head, g.get("title", ""), 13, FG, True).pack(side="left")
+        meta = []
+        if g.get("deadline"):
+            meta.append(i18n.T("截止 %s") % g["deadline"])
+        if g.get("status") == "done":
+            meta.append(i18n.T("已完成"))
+        if meta:
+            self._label(head, " · ".join(meta), 10, TEXT_MID).pack(
+                side="left", padx=t.S(10))
+        self._button(head, "AI 调整",
+                     lambda gid=g.get("id", ""): self._goal_adjust(gid),
+                     "ghost").pack(side="right")
+        self._button(head, "删除", lambda gid=g.get("id", ""):
+                     self._goal_delete(gid), "danger").pack(side="right",
+                                                            padx=t.S(6))
+        self._button(head, "编辑", lambda gid=g.get("id", ""):
+                     self._goal_edit(gid), "ghost").pack(side="right")
+
+        tasks = self.data.goal_tasks(g.get("id", ""))
+        done = sum(1 for x in tasks if x.get("done"))
+        self._label(body, i18n.T("关联任务：%d 个 · 已完成 %d 个")
+                    % (len(tasks), done), 10, DIM).pack(
+            anchor="w", pady=(t.S(4), 0))
+        if g.get("profile"):
+            lbl = self._label(body, i18n.T("个人情况：%s") % g["profile"],
+                              10, TEXT_MID, justify="left")
+            lbl.configure(wraplength=t.S(520))
+            lbl.pack(anchor="w", pady=(t.S(4), 0))
+        if g.get("summary"):
+            lbl = self._label(body, i18n.T("规划摘要：%s") % g["summary"],
+                              10, TEXT_MID, justify="left")
+            lbl.configure(wraplength=t.S(520))
+            lbl.pack(anchor="w", pady=(t.S(4), 0))
+        milestones = g.get("milestones") or []
+        if milestones:
+            lines = ["· %s%s" % (m.get("name", ""),
+                                 ("（%s）" % m.get("due", ""))
+                                 if m.get("due") else "")
+                     for m in milestones[:8]]
+            lbl = self._label(body, i18n.T("里程碑：") + "\n" + "\n".join(lines),
+                              10, TEXT_MID, justify="left")
+            lbl.configure(wraplength=t.S(520))
+            lbl.pack(anchor="w", pady=(t.S(4), 0))
+        if g.get("last_adjust"):
+            self._label(body, i18n.T("上次 AI 调整：%s") % g["last_adjust"],
+                        9, DIM).pack(anchor="w", pady=(t.S(4), 0))
 
     # ------------------------------------------------------------ 概览
     def _tab_overview(self):
@@ -6703,6 +6984,55 @@ class SystemPage:
             b.pack(side="left", padx=t.S(4))
         self._label(lrow, "切换后立即生效；已经建好的任务 / 便条保留原文",
                     9, DIM).pack(side="left", padx=t.S(10))
+
+        # AI 助手（系统自动规划分配任务）
+        self._label(box, "AI 助手（系统自动规划分配任务）", 13, FG, True,
+                    bg=BG).pack(anchor="w", pady=(0, t.S(6)))
+        acard = self._card(box, (0, t.S(12)))
+        abox = tk.Frame(acard, bg=CARD)
+        abox.pack(fill="x", padx=t.S(16), pady=t.S(12))
+        ahead = self._label(
+            abox,
+            "告诉 AI 你的大目标和你的情况，它会按你自设的难度等级生成每日 / 限时 / 特殊 / 无尽任务；"
+            "每天启动时还能自动调整任务，由你逐条接受或拒绝。"
+            "API Key 只保存在本机 config.json，导出的档案不会带上。",
+            9, DIM, justify="left")
+        ahead.configure(wraplength=t.S(540))
+        ahead.pack(anchor="w", pady=(0, t.S(8)))
+        a = self.app.ai_settings()
+        self.ai_enabled_var = tk.BooleanVar(value=bool(a.get("enabled")))
+        self.ai_auto_var = tk.BooleanVar(value=bool(a.get("auto_start")))
+        self.ai_base_var = tk.StringVar(value=str(a.get("base_url") or ""))
+        self.ai_model_var = tk.StringVar(value=str(a.get("model") or ""))
+        self.ai_key_var = tk.StringVar(value=str(a.get("api_key") or ""))
+        cbrow = tk.Frame(abox, bg=CARD)
+        cbrow.pack(fill="x", pady=(0, t.S(6)))
+        for text, var in (("启用 AI 助手", self.ai_enabled_var),
+                          ("开机自启动时自动调整任务", self.ai_auto_var)):
+            tk.Checkbutton(cbrow, text=text, variable=var, bg=CARD,
+                           activebackground=CARD, fg=TEXT,
+                           selectcolor=PANEL, bd=0, highlightthickness=0,
+                           takefocus=0, font=self._font(11),
+                           cursor="hand2").pack(side="left", padx=(0, t.S(14)))
+        for label, var, secret in (("接口地址", self.ai_base_var, False),
+                                   ("模型", self.ai_model_var, False),
+                                   ("API Key", self.ai_key_var, True)):
+            r = tk.Frame(abox, bg=CARD)
+            r.pack(fill="x", pady=t.S(3))
+            self._cell_label(r, label).pack(side="left")
+            entry = tk.Entry(r, textvariable=var, bd=0, relief="flat",
+                             bg=CARD_SOFT, fg=TEXT, font=self._font(11),
+                             highlightthickness=1, highlightbackground=LINEC,
+                             highlightcolor=ACCENT)
+            if secret:
+                entry.configure(show="•")
+            entry.pack(side="left", fill="x", expand=True, ipady=t.S(3))
+        abtns = tk.Frame(abox, bg=CARD)
+        abtns.pack(fill="x", pady=(t.S(8), 0))
+        self._button(abtns, "保存 AI 设置", self.save_ai_cfg, "primary").pack(
+            side="right")
+        self._button(abtns, "测试连接", self.app.ai_test, "ghost").pack(
+            side="right", padx=t.S(6))
 
         # 页面外观
         self._label(box, "页面外观", 13, FG, True, bg=BG).pack(anchor="w",

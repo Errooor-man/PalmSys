@@ -46,7 +46,8 @@ python tests\smoke_test.py
 | `app/panel.py` | 分区面板（图标网格、拖拽换分区） |
 | `app/store.py` | 桌面分区与设置（`data/config.json`） |
 | `app/system.py` | 系统数据层：用户、属性、任务、商店、成就、便条、自动奖励… |
-| `app/system_ui.py` | 系统页面（十个标签页 + 各种小窗） |
+| `app/system_ui.py` | 系统页面（十一个标签页 + 各种小窗） |
+| `app/ai.py` | AI 助手：大目标拆分 / 每日调整（OpenAI 兼容接口，默认 DeepSeek） |
 | `app/winapi.py` | Windows 原生调用（桌面图标、任务栏、拖放、剪贴板…） |
 | `app/skin.py` / `app/raster.py` / `app/png.py` | 纯 Python 画图与 PNG 编码 |
 | `installer/` | 安装/卸载程序的 C# 源码（`csc` 编译） |

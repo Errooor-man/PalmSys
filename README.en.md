@@ -15,7 +15,7 @@ timed tasks, reward currency and a shop — all editable.
 
 ![preview](docs/preview.png)
 
-Pure Python standard library + tkinter. **No third-party packages**, no network access, no system
+Pure Python standard library + tkinter. **No third-party packages**, no network access unless you enable the optional AI assistant, no system
 settings changed behind your back.
 
 > **Version 0.4.8** · Licence [MIT](LICENSE) · Changelog [CHANGELOG](CHANGELOG.md)
@@ -27,13 +27,21 @@ settings changed behind your back.
   the pet (小白 / "Snowy") sits on your desktop and can be dragged, docked to an edge or clicked.
 - **Tidy mode** — hides desktop icons and the taskbar, with a one-click restore; quit and the
   desktop always comes back (even after a crash).
-- **System page** (10 tabs): Overview · Tasks · Stats · Shop · Items · Achievements · Notes ·
-  Guide · Settings · Records.
+- **System page** (11 tabs): Overview · Tasks · Goals · Stats · Shop · Items · Achievements ·
+  Notes · Guide · Settings · Records.
   - Daily / timed / one-off / endless tasks with progress, deadlines, penalties and drag order;
   - Achievements with multiple conditions, items with effects/random drops/timers;
   - Check-in rewards, auto-assigned rewards by level (easy → extreme), local profiles;
   - Records keep every completion, penalty and achievement **with the exact reward/penalty**;
   - "Recent results" panel lets you undo a settlement or flip it between done / failed.
+- **AI assistant** (Goals tab, optional, off by default) — tell it a big goal and your situation; it
+  breaks the goal into daily / timed / special / endless tasks, picks a difficulty from your own
+  auto-reward levels (so the reward follows that level) and proposes daily additions/removals for
+  you to **accept or reject** one by one. Works with any OpenAI-compatible endpoint (default
+  DeepSeek `https://api.deepseek.com`, e.g. `deepseek-chat`). The API key lives only in the local
+  `data\config.json` and is never included in exported profiles. With *Start with Windows* plus
+  *Auto-adjust tasks at startup* enabled, each launch reads your big goals and once a day prepares
+  the day's task changes in the Goals tab.
 - **Notes** — sections, images, attachments (pdf/docx/zip), search and per-section filters.
 - **Two languages** — Chinese and English, switchable in `Settings → Language`; the installer is a
   single package where you pick the initial language (installer UI, install folder, shortcut names
@@ -112,8 +120,12 @@ See [docs/branches.md](docs/branches.md) (Chinese) for the full workflow.
 
 ## Privacy
 
-- No network requests, no analytics, no telemetry; nothing leaves your machine.
+- No analytics, no telemetry; the app makes no network requests by default. The only network
+  feature is the optional AI assistant: when you enable it and trigger a plan/adjust, your goal,
+  situation and task summary are sent to the API endpoint **you** configured (DeepSeek by default).
+  Everything else stays local.
 - Your profile, notes and attachments live in `data\` and are **never** committed to this repository.
+  The AI API key is stored only in `data\config.json` and is not included when you export a profile.
 - The installer bundles CPython/Tk; see [THIRD-PARTY.md](THIRD-PARTY.md) for their licences.
   Windows, `.NET Framework` and system fonts are used but not redistributed.
 

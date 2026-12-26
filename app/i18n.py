@@ -648,6 +648,97 @@ _EN: dict[str, str] = {
         "You have explored every feature. I will be with you for the rest of the journey!",
 }
 
+# AI 助手 / 大目标（0.6.0）
+_EN.update({
+    "目　标": "Goals",
+    "AI 助手": "AI assistant",
+    "AI 助手（系统自动规划分配任务）": "AI assistant (auto-plans and assigns tasks)",
+    "系统自动规划分配任务：告诉系统你的大目标和你的个人情况，AI 会按你自设的难度等级生成每日、限时、特殊、无尽任务，并每天给出增删调整；你可以逐条接受或拒绝。":
+        "Auto task planning: tell the system your big goal and your situation; AI creates daily / timed / special / endless tasks using your own difficulty levels and suggests daily add/remove changes that you accept or reject one by one.",
+    "告诉 AI 你的大目标和你的情况，它会按你自设的难度等级生成每日 / 限时 / 特殊 / 无尽任务；每天启动时还能自动调整任务，由你逐条接受或拒绝。API Key 只保存在本机 config.json，导出的档案不会带上。":
+        "Tell AI your big goal and your situation; it creates daily / timed / special / endless tasks using your own difficulty levels, and can auto-adjust them each day for you to accept or reject. The API key is stored only in the local config.json and is not included in exported profiles.",
+    "启用 AI 助手": "Enable AI assistant",
+    "开机自启动时自动调整任务": "Auto-adjust tasks at startup (needs Start with Windows)",
+    "接口地址": "API base URL",
+    "模型": "Model",
+    "保存 AI 设置": "Save AI settings",
+    "测试连接": "Test connection",
+    "AI 已启用（模型：%s）": "AI is on (model: %s)",
+    "AI 已启用，但还没有填好 API Key / 模型（去设置里填）":
+        "AI is on, but the API key / model is missing (fill it in Settings)",
+    "AI 未启用（去 设置 → AI 助手 里启用并填写 API Key）":
+        "AI is off (enable it in Settings → AI assistant and enter an API key)",
+    "今日调整（AI）": "Adjust today (AI)",
+    "新建大目标（AI 规划…）": "New big goal (AI plan…)",
+    "AI 正在思考…": "AI is thinking…",
+    "待确认的任务调整（%d）": "Pending task changes (%d)",
+    "待确认的任务调整": "Pending task changes",
+    "暂无待确认的任务调整。": "No pending task changes.",
+    "全部接受": "Accept all",
+    "全部拒绝": "Reject all",
+    "接受": "Accept",
+    "拒绝": "Reject",
+    "大目标（%d）": "Goals (%d)",
+    "大目标": "Big goals",
+    "还没有大目标。点上面的「新建大目标（AI 规划…）」，把你的目标和情况告诉 AI，它会帮你拆成每日 / 限时 / 特殊 / 无尽任务。":
+        "No big goals yet. Click “New big goal (AI plan…)” above, tell AI your goal and situation, and it will break it down into daily / timed / special / endless tasks.",
+    "你的大目标": "Your big goal",
+    "比如：考上 XX 大学 / 拿到 XX 工作机会（会发送给你配置的 AI 服务）":
+        "e.g. Get into XX university / land the XX job offer (sent to the AI service you configured)",
+    "你的个人情况": "Your situation",
+    "截止日期（可选）": "Deadline (optional)",
+    "新建大目标（AI 规划）": "New big goal (AI plan)",
+    "编辑大目标": "Edit big goal",
+    "删除大目标": "Delete big goal",
+    "确定删除大目标「%s」吗？关联的任务不会被删除。":
+        "Delete big goal «%s»? Its linked tasks will be kept.",
+    "先写下你的大目标": "Write your big goal first",
+    "大目标已更新": "Goal updated",
+    "已删除大目标": "Goal deleted",
+    "AI 设置已保存": "AI settings saved",
+    "＋ 新增「%s」": "+ New «%s»",
+    "%s · 难度：%s": "%s · difficulty: %s",
+    "截止：%s": "Due: %s",
+    "周期：每 %s 天": "Every %s days",
+    "目标次数：%s": "Target: %s",
+    "计时 %s 分钟": "Timer %s min",
+    "－ 删除「%s」": "– Remove «%s»",
+    "截止 %s": "Due %s",
+    "已完成": "Done",
+    "AI 调整": "AI adjust",
+    "删除": "Delete",
+    "编辑": "Edit",
+    "关联任务：%d 个 · 已完成 %d 个": "Linked tasks: %d · done %d",
+    "个人情况：%s": "Situation: %s",
+    "规划摘要：%s": "Plan: %s",
+    "里程碑：": "Milestones: ",
+    "上次 AI 调整：%s": "Last AI adjustment: %s",
+    "AI 已生成 %d 条任务，请在「目标」里接受或拒绝":
+        "AI created %d tasks — accept or reject them on the Goals page",
+    "AI 生成了 %d 条任务调整，请在「目标」里接受或拒绝":
+        "AI suggested %d task changes — accept or reject them on the Goals page",
+    "AI 今日没有需要调整的任务": "AI has no task changes for today",
+    "有 %d 条待确认的 AI 任务调整，打开「目标」查看":
+        "%d pending AI task changes — open the Goals page to review",
+    "已接受 %d 条调整": "Accepted %d changes",
+    "已全部拒绝": "Rejected all",
+    "已拒绝": "Rejected",
+    "AI 助手出错了：%s": "AI assistant error: %s",
+    "连接成功：%s": "Connected: %s",
+    "AI 助手正在思考，请稍候…": "AI assistant is busy, please wait…",
+    "请先在 设置 → AI 助手 里填好 API Key 和模型":
+        "First fill in the API key and model in Settings → AI assistant",
+    "先处理完待确认的任务调整": "Handle the pending task changes first",
+    "还没有大目标": "No big goals yet",
+    "没有这条调整": "No such change",
+    "这条任务已经不在了": "That task no longer exists",
+    "未知的调整类型": "Unknown change type",
+    "已接受「%s」": "Accepted «%s»",
+    "已接受「%s」（已开启按难度自动分配奖励）":
+        "Accepted «%s» (auto reward by difficulty is now on)",
+    "已删除「%s」": "Deleted «%s»",
+})
+
 # ---------------------------------------------------------------- 动态句子
 # 这些是"拼出来的"句子（带变量），用正则整体替换，r"..." 里用 \1 \2 引用分组。
 _RULES = [
@@ -761,6 +852,10 @@ _RULES = [
     (re.compile(r"^\+(\d+) (.+)$"), r"+\1 \2"),
     (re.compile(r"^(.+?)\+(\d+) 经验$"), r"\1 +\2 exp"),
     (re.compile(r"^(.+?)-(\d+) 经验$"), r"\1 -\2 exp"),
+    (re.compile(r"^已接受「(.+?)」（已开启按难度自动分配奖励）$"),
+     r"Accepted «\1» (auto reward by difficulty is now on)"),
+    (re.compile(r"^已接受「(.+?)」$"), r"Accepted «\1»"),
+    (re.compile(r"^已删除「(.+?)」$"), r"Deleted «\1»"),
 ]
 
 
