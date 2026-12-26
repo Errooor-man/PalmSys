@@ -2788,11 +2788,14 @@ class SystemData:
                     out["attrs"][n] = out["attrs"].get(n, 0) + val
         return out
 
-    def mark_ai_adjust(self, date_text: str) -> None:
+    def mark_ai_adjust(self, date_text: str, goal_ids=None) -> None:
+        """记下今天调整过哪些大目标（每个大目标每天只有一次调整机会）。"""
         st = self.ai_state()
         st["last_adjust"] = date_text
+        ids = None if goal_ids is None else {str(g) for g in goal_ids}
         for g in self.goals():
-            g["last_adjust"] = date_text
+            if ids is None or g.get("id") in ids:
+                g["last_adjust"] = date_text
         self.save()
 
     def accept_pending(self, pid: str):

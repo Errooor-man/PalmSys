@@ -669,6 +669,17 @@ _EN.update({
     "AI 未启用（去 设置 → AI 助手 里启用并填写 API Key）":
         "AI is off (enable it in Settings → AI assistant and enter an API key)",
     "今日调整（AI）": "Adjust today (AI)",
+    "系统自动规划分配任务：告诉系统你的大目标和你的个人情况，AI 会按你自设的难度等级生成每日、限时、特殊、无尽任务，并每天给出增删调整（包括删去冗余重复的任务）；每个大目标每天可调整一次，增删都会先让你逐条接受或拒绝。":
+        "Auto task planning: tell the system your big goal and your situation; AI creates daily / timed / special / endless tasks using your own difficulty levels and proposes daily add/remove changes (including removing redundant or duplicate tasks). Each big goal can be adjusted once per day; every change waits for your accept or reject.",
+    "今日还可调整 %d / %d 个大目标": "Adjustable today: %d / %d goals",
+    "今日已全部调整 ✓": "All adjusted today ✓",
+    "今日已调整 ✓": "Adjusted today ✓",
+    "「%s」今天已经调整过了，明天再来":
+        "«%s» was already adjusted today — come back tomorrow",
+    "今天的调整机会都用完了，明天再来":
+        "Today's adjustment chances are used up — come back tomorrow",
+    "这个目标不存在或已完成": "That goal does not exist or is already done",
+    "添加": "Add",
     "新建大目标（AI 规划…）": "New big goal (AI plan…)",
     "AI 正在思考…": "AI is thinking…",
     "待确认的任务调整（%d）": "Pending task changes (%d)",

@@ -4509,10 +4509,18 @@ class SystemPage:
         desc = self._label(
             box,
             "系统自动规划分配任务：告诉系统你的大目标和你的个人情况，AI 会按你自设的难度等级"
-            "生成每日、限时、特殊、无尽任务，并每天给出增删调整；你可以逐条接受或拒绝。",
+            "生成每日、限时、特殊、无尽任务，并每天给出增删调整（包括删去冗余重复的任务）；"
+            "每个大目标每天可调整一次，增删都会先让你逐条接受或拒绝。",
             10, TEXT_MID, justify="left", bg=BG)
         desc.configure(wraplength=t.S(540))
         desc.pack(anchor="w", pady=(0, t.S(10)))
+
+        today_s = dt.date.today().isoformat()
+        goals_all = self.data.goals()
+        active = [g for g in goals_all
+                  if g.get("status", "active") == "active"]
+        left = [g for g in active
+                if (g.get("last_adjust") or "") != today_s]
 
         # 状态 + 两个入口
         card = self._card(box, (0, t.S(12)))
@@ -4526,8 +4534,16 @@ class SystemPage:
         else:
             status = i18n.T("AI 未启用（去 设置 → AI 助手 里启用并填写 API Key）")
         self._label(row, status, 10, TEXT_MID).pack(side="left")
-        self._button(row, "今日调整（AI）", lambda: self._goal_adjust(""),
-                     "primary").pack(side="right")
+        if active:
+            self._label(row, i18n.T("今日还可调整 %d / %d 个大目标")
+                        % (len(left), len(active)), 10, DIM).pack(
+                side="left", padx=t.S(10))
+        big = self._button(row, "今日调整（AI）", lambda: self._goal_adjust(""),
+                           "primary")
+        big.pack(side="right")
+        if not left:
+            big.configure(state="disabled", text=i18n.T("今日已全部调整 ✓"),
+                          bg=SOFT2, fg=DIM)
         self._button(row, "新建大目标（AI 规划…）", self._goal_new,
                      "ghost").pack(side="right", padx=t.S(6))
         if getattr(app, "_ai_busy", False):
@@ -4556,12 +4572,11 @@ class SystemPage:
                 self._pending_card(box, item)
 
         # 大目标
-        goals = self.data.goals()
-        gtitle = (i18n.T("大目标（%d）") % len(goals)) if goals \
+        gtitle = (i18n.T("大目标（%d）") % len(goals_all)) if goals_all \
             else i18n.T("大目标")
         self._label(box, gtitle, 13, FG, True, bg=BG).pack(
             anchor="w", pady=(t.S(6), t.S(6)))
-        if not goals:
+        if not goals_all:
             c = self._card(box, (0, t.S(12)))
             f = tk.Frame(c, bg=CARD)
             f.pack(fill="x", padx=t.S(16), pady=t.S(10))
@@ -4572,7 +4587,7 @@ class SystemPage:
                 10, DIM, justify="left", bg=CARD)
             lbl.configure(wraplength=t.S(520))
             lbl.pack(anchor="w")
-        for g in goals:
+        for g in goals_all:
             self._goal_card(box, g)
 
     def _pending_card(self, box, p: dict):
@@ -4582,24 +4597,29 @@ class SystemPage:
         body.pack(fill="x", padx=t.S(16), pady=t.S(10))
         op = p.get("op")
         task = p.get("task") or {}
+        head = tk.Frame(body, bg=CARD)
+        head.pack(fill="x")
+        # 按钮先 pack 到右边：名字再长也挤不掉按钮
+        self._button(head, "拒绝",
+                     lambda pid=p.get("id", ""): self.app.reject_ai(pid),
+                     "danger").pack(side="right")
+        self._button(head, "接受",
+                     lambda pid=p.get("id", ""): self.app.accept_ai(pid),
+                     "ok").pack(side="right", padx=t.S(6))
         if op == "add":
+            badge = tk.Label(head, text=i18n.T("添加"), bg="#eafaf1", fg=OKC,
+                             font=self._font(10, True), padx=t.S(8),
+                             pady=t.S(1))
+            badge.pack(side="left", padx=(0, t.S(8)))
+            self._label(head, i18n.T("「%s」") % task.get("name", ""), 12, FG,
+                        True).pack(side="left")
             kind = task.get("kind", "daily")
             kind_label = {"daily": "每日", "timed": "限时", "once": "特殊",
                           "endless": "无尽"}.get(kind, kind)
             level = i18n.T(self.data.auto_level_name(task.get("level") or "")) or "—"
-            head = tk.Frame(body, bg=CARD)
-            head.pack(fill="x")
-            self._label(head, i18n.T("＋ 新增「%s」") % task.get("name", ""),
-                        12, FG, True).pack(side="left")
             self._label(head, i18n.T("%s · 难度：%s")
                         % (i18n.T(kind_label), level), 10, TEXT_MID).pack(
                 side="left", padx=t.S(10))
-            self._button(head, "接受",
-                         lambda pid=p.get("id", ""): self.app.accept_ai(pid),
-                         "ok").pack(side="right")
-            self._button(head, "拒绝",
-                         lambda pid=p.get("id", ""): self.app.reject_ai(pid),
-                         "danger").pack(side="right", padx=t.S(6))
             meta = []
             if task.get("due"):
                 meta.append(i18n.T("截止：%s") % task["due"])
@@ -4622,16 +4642,12 @@ class SystemPage:
                 lbl.configure(wraplength=t.S(520))
                 lbl.pack(anchor="w", pady=(t.S(3), 0))
         else:
-            head = tk.Frame(body, bg=CARD)
-            head.pack(fill="x")
-            self._label(head, i18n.T("－ 删除「%s」")
-                        % p.get("name", ""), 12, FG, True).pack(side="left")
-            self._button(head, "接受",
-                         lambda pid=p.get("id", ""): self.app.accept_ai(pid),
-                         "ok").pack(side="right")
-            self._button(head, "拒绝",
-                         lambda pid=p.get("id", ""): self.app.reject_ai(pid),
-                         "danger").pack(side="right", padx=t.S(6))
+            badge = tk.Label(head, text=i18n.T("删除"), bg="#fdeef1", fg=BAD,
+                             font=self._font(10, True), padx=t.S(8),
+                             pady=t.S(1))
+            badge.pack(side="left", padx=(0, t.S(8)))
+            self._label(head, i18n.T("「%s」") % p.get("name", ""), 12, FG,
+                        True).pack(side="left")
             if p.get("reason"):
                 lbl = self._label(body, p.get("reason", ""), 10, TEXT_MID,
                                   justify="left")
@@ -4645,23 +4661,42 @@ class SystemPage:
         body.pack(fill="x", padx=t.S(16), pady=t.S(10))
         head = tk.Frame(body, bg=CARD)
         head.pack(fill="x")
-        self._label(head, g.get("title", ""), 13, FG, True).pack(side="left")
+        today_s = dt.date.today().isoformat()
+        adjusted_today = (g.get("last_adjust") or "") == today_s
+
+        # 按钮先 pack 到右边：标题再长也不会挤掉「编辑 / 删除 / AI 调整」
+        if adjusted_today:
+            lbl = tk.Label(head, text=i18n.T("今日已调整 ✓"), bg="#eafaf1",
+                           fg=OKC, font=self._font(10, True),
+                           padx=t.S(8), pady=t.S(2))
+            lbl.pack(side="right")
+        else:
+            self._button(head, "AI 调整",
+                         lambda gid=g.get("id", ""): self._goal_adjust(gid),
+                         "ghost").pack(side="right")
+        self._button(head, "删除", lambda gid=g.get("id", ""):
+                     self._goal_delete(gid), "danger").pack(side="right",
+                                                            padx=t.S(6))
+        self._button(head, "编辑", lambda gid=g.get("id", ""):
+                     self._goal_edit(gid), "ghost").pack(side="right")
+
+        title = self._label(head, g.get("title", ""), 13, FG, True,
+                            justify="left", anchor="w")
+        try:
+            wrap = max(t.S(200), self.content.winfo_width() - t.S(330))
+        except Exception:
+            wrap = t.S(420)
+        title.configure(wraplength=wrap)
+        title.pack(side="left", fill="x", expand=True, padx=(0, t.S(8)))
+
         meta = []
         if g.get("deadline"):
             meta.append(i18n.T("截止 %s") % g["deadline"])
         if g.get("status") == "done":
             meta.append(i18n.T("已完成"))
         if meta:
-            self._label(head, " · ".join(meta), 10, TEXT_MID).pack(
-                side="left", padx=t.S(10))
-        self._button(head, "AI 调整",
-                     lambda gid=g.get("id", ""): self._goal_adjust(gid),
-                     "ghost").pack(side="right")
-        self._button(head, "删除", lambda gid=g.get("id", ""):
-                     self._goal_delete(gid), "danger").pack(side="right",
-                                                            padx=t.S(6))
-        self._button(head, "编辑", lambda gid=g.get("id", ""):
-                     self._goal_edit(gid), "ghost").pack(side="right")
+            self._label(body, " · ".join(meta), 10, TEXT_MID).pack(
+                anchor="w", pady=(t.S(4), 0))
 
         tasks = self.data.goal_tasks(g.get("id", ""))
         done = sum(1 for x in tasks if x.get("done"))

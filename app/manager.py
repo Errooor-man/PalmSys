@@ -24,7 +24,7 @@ from .theme import Theme
 from .widgets import Tip, wrap
 
 APP_NAME = "掌上系统"
-APP_VERSION = "0.6.1"
+APP_VERSION = "0.6.2"
 AUTOSTART_NAME = "DesktopPartitionManager"
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
@@ -1157,7 +1157,6 @@ class Manager:
                               "reason": str(plan.get("summary") or "")})
             if items:
                 sd.pending_add(items)
-            sd.mark_ai_adjust(payload.get("today") or "")
             self.toast(i18n.T("AI 已生成 %d 条任务，请在「目标」里接受或拒绝")
                        % len(items))
             self._refresh_system("goals")
@@ -1183,7 +1182,7 @@ class Manager:
                               "reason": rem.get("reason") or ""})
             if items:
                 sd.pending_add(items)
-            sd.mark_ai_adjust(payload.get("today") or "")
+            sd.mark_ai_adjust(payload.get("today") or "", goal_ids)
             if items:
                 self.toast(i18n.T("AI 生成了 %d 条任务调整，请在「目标」里接受或拒绝")
                            % len(items))
@@ -1211,7 +1210,7 @@ class Manager:
             pass
 
     def ai_startup_check(self) -> None:
-        """开机自启动 + 自启动 AI 助手：读大目标，每天生成一次任务调整。"""
+        """开机自启动 + 自启动 AI 助手：读大目标，给今天还没调整过的大目标生成调整。"""
         try:
             cfg = self.ai_settings()
             if not (cfg.get("enabled") and cfg.get("auto_start")):
@@ -1221,17 +1220,15 @@ class Manager:
             if not self.ai_ready() or self.sysdata is None:
                 return
             sd = self.sysdata
+            today = dt.date.today().isoformat()
             goals = [g for g in sd.goals()
-                     if g.get("status", "active") == "active"]
+                     if g.get("status", "active") == "active"
+                     and g.get("last_adjust") != today]
             if not goals:
                 return
             if sd.pending():
                 self.toast(i18n.T("有 %d 条待确认的 AI 任务调整，打开「目标」查看")
                            % len(sd.pending()))
-                return
-            today = dt.date.today().isoformat()
-            if sd.ai_state().get("last_adjust") == today:
-                return
             self.ai_adjust_now(auto=True)
         except Exception:
             pass
@@ -1246,26 +1243,36 @@ class Manager:
             if not auto:
                 self.toast("请先在 设置 → AI 助手 里填好 API Key 和模型")
             return
-        goals = [g for g in sd.goals()
-                 if g.get("status", "active") == "active"
-                 and (not goal_id or g.get("id") == goal_id)]
-        if not goals:
-            if not auto:
-                self.toast("还没有大目标")
-            return
-        if sd.pending():
-            if not auto:
-                self.toast("先处理完待确认的任务调整")
-            return
-        ctx = self._ai_ctx()
         today = dt.date.today()
+        today_s = today.isoformat()
+        if goal_id:
+            g = sd.goal_by_id(goal_id)
+            if g is None or g.get("status", "active") != "active":
+                if not auto:
+                    self.toast("这个目标不存在或已完成")
+                return
+            if g.get("last_adjust") == today_s:
+                if not auto:
+                    self.toast(i18n.T("「%s」今天已经调整过了，明天再来")
+                               % g.get("title", ""))
+                return
+            goals = [g]
+        else:
+            # 大按钮：把今天还没调整过的大目标一起交给 AI
+            goals = [g for g in sd.goals()
+                     if g.get("status", "active") == "active"
+                     and g.get("last_adjust") != today_s]
+            if not goals:
+                if not auto:
+                    self.toast("今天的调整机会都用完了，明天再来")
+                return
+        ctx = self._ai_ctx()
         gmap = {g["id"]: g for g in goals}
+        ids = set(gmap)
         tasks = []
         for t in sd.tasks():
             gid = t.get("goal_id") or ""
-            if goal_id and gid != goal_id:
-                continue
-            if gid and gid not in gmap:
+            if gid not in ids:
                 continue
             tasks.append({
                 "id": t.get("id", ""), "name": t.get("name", ""),
@@ -1285,7 +1292,7 @@ class Manager:
                                   currency=ctx["currency"], lang=ctx["lang"],
                                   today=today)
             return {"plan": plan, "goal_ids": [g["id"] for g in goals],
-                    "today": today.isoformat()}
+                    "today": today_s}
 
         self._ai_run("adjust", work, auto=auto)
 
