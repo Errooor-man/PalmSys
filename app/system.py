@@ -2805,8 +2805,21 @@ class SystemData:
             level = str(spec.get("level") or "")
             attrs = list(spec.get("auto_attrs") or [])
             reward = self._level_fallback(level)
-            pen = self._level_fallback(level, fail=True)
-            penalty = {"attrs": {k: v for k, v in (pen.get("attrs") or {}).items() if v}}
+            # 失败惩罚默认由「自动分配奖励」等级里配置的失败扣除生效，不在任务上重复设置；
+            # 只有用户在个人目标里明确提到额外惩罚时，AI 才会给出 spec["penalty"]。
+            penalty = {}
+            rp = spec.get("penalty")
+            if isinstance(rp, dict) and isinstance(rp.get("attrs"), dict):
+                rows = {}
+                for k, v in rp["attrs"].items():
+                    try:
+                        n = int(v)
+                    except Exception:
+                        continue
+                    if str(k) and self.attr_by_name(str(k)) and n:
+                        rows[str(k)] = n
+                if rows:
+                    penalty = {"attrs": rows}
             task = self.add_task(
                 spec.get("name") or "任务", spec.get("kind") or "daily",
                 spec.get("target") or 1, spec.get("desc") or "",

@@ -702,6 +702,7 @@ _EN.update({
     "周期：每 %s 天": "Every %s days",
     "目标次数：%s": "Target: %s",
     "计时 %s 分钟": "Timer %s min",
+    "额外惩罚：%s": "Extra penalty: %s",
     "－ 删除「%s」": "– Remove «%s»",
     "截止 %s": "Due %s",
     "已完成": "Done",
