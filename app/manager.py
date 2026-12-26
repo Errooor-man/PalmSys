@@ -24,7 +24,7 @@ from .theme import Theme
 from .widgets import Tip, wrap
 
 APP_NAME = "掌上系统"
-APP_VERSION = "0.6.0"
+APP_VERSION = "0.6.1"
 AUTOSTART_NAME = "DesktopPartitionManager"
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
@@ -1275,7 +1275,8 @@ class Manager:
                 "target": t.get("target", 1), "due": t.get("due", ""),
                 "goal": (gmap.get(gid) or {}).get("title", "")})
         goal_rows = [{"title": g.get("title", ""), "deadline": g.get("deadline", ""),
-                      "summary": g.get("summary", "")} for g in goals]
+                      "summary": g.get("summary", ""),
+                      "profile": str(g.get("profile", ""))[:300]} for g in goals]
         cfg = dict(self.ai_settings())
 
         def work():

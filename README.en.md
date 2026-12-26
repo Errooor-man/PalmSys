@@ -18,7 +18,7 @@ timed tasks, reward currency and a shop — all editable.
 Pure Python standard library + tkinter. **No third-party packages**, no network access unless you enable the optional AI assistant, no system
 settings changed behind your back.
 
-> **Version 0.6.0** · Licence [MIT](LICENSE) · Changelog [CHANGELOG](CHANGELOG.md)
+> **Version 0.6.1** · Licence [MIT](LICENSE) · Changelog [CHANGELOG](CHANGELOG.md)
 > · Third-party notices [THIRD-PARTY.md](THIRD-PARTY.md) · Branches [docs/branches.md](docs/branches.md)
 
 ## Features
@@ -37,7 +37,9 @@ settings changed behind your back.
 - **AI assistant** (Goals tab, optional, off by default) — tell it a big goal and your situation; it
   breaks the goal into daily / timed / special / endless tasks, picks a difficulty from your own
   auto-reward levels (so the reward follows that level) and proposes daily additions/removals for
-  you to **accept or reject** one by one. Works with any OpenAI-compatible endpoint (default
+  you to **accept or reject** one by one. Failure penalties also come from those levels (the
+  "failure deduction" ranges you configured); AI only adds an extra task penalty when your goal or
+  situation explicitly asks for one. Works with any OpenAI-compatible endpoint (default
   DeepSeek `https://api.deepseek.com`, e.g. `deepseek-chat`). The API key lives only in the local
   `data\config.json` and is never included in exported profiles. With *Start with Windows* plus
   *Auto-adjust tasks at startup* enabled, each launch reads your big goals and once a day prepares
@@ -54,7 +56,7 @@ settings changed behind your back.
 
 Download the installer from
 [`安装程序(Installation program)/`](<安装程序(Installation program)/README.md>) —
-currently `掌上系统-0.6.0-安装程序-中英双语.exe` (≈20.6 MB, one file, no admin rights needed).
+currently `掌上系统-0.6.1-安装程序-中英双语.exe` (≈20.6 MB, one file, no admin rights needed).
 Double-click → choose language → choose folder → install. It creates a desktop shortcut and a
 Start-menu entry, and uninstalls from the Start menu.
 
@@ -114,7 +116,7 @@ Requirements: Windows + Python 3.10–3.15 with tkinter, or the bundled `runtime
 - `main` — stable releases only;
 - `dev` — where new work lands first, merged into `main` when verified;
 - `feature/*` — variants (e.g. `feature/win`, `feature/i18n-en`, `feature/macos`);
-- tags `v0.1.0 … v0.6.0` mark released versions.
+- tags `v0.1.0 … v0.6.1` mark released versions.
 
 See [docs/branches.md](docs/branches.md) (Chinese) for the full workflow.
 

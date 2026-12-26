@@ -4609,6 +4609,10 @@ class SystemPage:
                 meta.append(i18n.T("目标次数：%s") % task["target"])
             if task.get("mode") == "timer":
                 meta.append(i18n.T("计时 %s 分钟") % task.get("timer_minutes", 25))
+            pen = task.get("penalty") or {}
+            if isinstance(pen, dict) and isinstance(pen.get("attrs"), dict) and pen["attrs"]:
+                meta.append(i18n.T("额外惩罚：%s") % "、".join(
+                    "%s %d" % (k, int(v)) for k, v in pen["attrs"].items()))
             if meta:
                 self._label(body, " · ".join(meta), 9, DIM).pack(
                     anchor="w", pady=(t.S(3), 0))
@@ -4929,6 +4933,26 @@ class SystemPage:
         chips = tk.Frame(self.content, bg=BG)
         chips.pack(fill="x", pady=(0, t.S(8)))
         all_tasks = self.data.tasks()
+
+        # 右侧：按完成状态筛选（未完成 / 已完成），默认都勾选
+        show_todo = bool(getattr(self, "task_show_todo", True))
+        show_done = bool(getattr(self, "task_show_done", True))
+        self.task_show_todo, self.task_show_done = show_todo, show_done
+        status_bar = tk.Frame(chips, bg=BG)
+        status_bar.pack(side="right", padx=(t.S(6), 0))
+        for attr, label in (("task_show_todo", "未完成"),
+                            ("task_show_done", "已完成")):
+            var = tk.BooleanVar(value=bool(getattr(self, attr, True)))
+            tk.Checkbutton(status_bar, text=label, variable=var,
+                           command=lambda a=attr, v=var:
+                               self._set_task_status_filter(a, v.get()),
+                           bg=BG, activebackground=BG, activeforeground=TEXT,
+                           selectcolor=CARD, fg=TEXT_MID, bd=0,
+                           highlightthickness=0, font=self._font(11),
+                           takefocus=0, cursor="hand2",
+                           padx=t.S(4), pady=t.S(4)).pack(side="left",
+                                                          padx=(t.S(4), 0))
+
         for key, label in kinds:
             active = key == current
             count = len([x for x in all_tasks
@@ -4946,18 +4970,26 @@ class SystemPage:
 
         scroll = ScrollFrame(self.content, BG)
         scroll.pack(fill="both", expand=True)
-        tasks = [x for x in all_tasks
-                 if current == "all" or x.get("kind") == current]
+        category_tasks = [x for x in all_tasks
+                          if current == "all" or x.get("kind") == current]
+        tasks = [x for x in category_tasks if self._task_status_visible(x)]
         tasks = self._sorted_by_countdown(tasks)
         if not tasks:
-            tip = ("还没有任务，点右上角新建一个" if not all_tasks
-                   else "这一类还没有任务")
+            if not all_tasks:
+                tip = "还没有任务，点右上角新建一个"
+            elif not (self.task_show_todo or self.task_show_done):
+                tip = "请至少勾选「未完成」或「已完成」"
+            elif not category_tasks:
+                tip = "这一类还没有任务"
+            else:
+                tip = "这一类没有符合筛选条件的任务"
             self._label(scroll.inner, tip, 11, DIM, bg=BG).pack(pady=t.S(20))
         cards, ids = [], []
         for task in tasks:
             cards.append(self._task_row(scroll.inner, task))
             ids.append(task["id"])
-        if current == "all":      # 筛选状态下不排序，免得跨分类乱跳
+        # 只在“全部 + 两种状态都勾选”时允许拖拽排序，筛选状态下不排序
+        if current == "all" and self.task_show_todo and self.task_show_done:
             self._enable_reorder(cards, ids, "tasks", "tasks")
         scroll.bind_wheel(scroll.inner)
 
@@ -5040,6 +5072,18 @@ class SystemPage:
     def set_task_filter(self, key: str):
         self.task_filter = key
         self.show("tasks")
+
+    def _set_task_status_filter(self, attr: str, value):
+        """任务页右侧“未完成 / 已完成”勾选变化：记住状态并重画。"""
+        setattr(self, attr, bool(value))
+        self.show("tasks")
+
+    def _task_status_visible(self, task) -> bool:
+        """按“未完成 / 已完成”的勾选决定一条任务是否显示。"""
+        show_todo = bool(getattr(self, "task_show_todo", True))
+        show_done = bool(getattr(self, "task_show_done", True))
+        done = bool(task.get("done"))
+        return (show_todo and not done) or (show_done and done)
 
     def _sorted_by_countdown(self, tasks):
         """每日 / 限时任务按倒计时由少到多排，其余（特殊 / 无尽）保持原顺序放后面。"""

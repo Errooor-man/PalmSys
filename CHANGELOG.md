@@ -9,6 +9,18 @@
 - 英文界面（分支 `feature/i18n-en`）
 - macOS 版本（分支 `feature/macos`）
 
+## [0.6.1] - 2026-12-26
+
+### 修复
+- **AI 生成的任务不再重复设置失败惩罚**：自动奖励各等级里已经有「失败时扣除的属性 / 货币」，
+  未完成时自动按它扣，不需要在任务上再写一份 `penalty`。
+  - AI 提示词明确要求默认不填 penalty；任务校验默认丢弃模型返回的 penalty；
+  - 只有【大目标】或【个人情况】里**明确写了**额外惩罚（如“未完成扣 5 点体质”）时，
+    才保留任务级 `penalty`（只接受属性负数，且必须是已有属性）；
+  - 接受任务时不再把等级的失败区间复制到任务 `penalty`；
+  - 待确认列表中，有额外惩罚的任务会显示「额外惩罚：属性 -数字」；
+  - 中文 / 英文 README 同步说明。
+
 ## [0.6.0] - 2026-12-26
 
 ### 新增
@@ -332,6 +344,7 @@
 - 静默安装参数：`/S /DIR=… /NORUN /NOSHORTCUT`
 
 [未发布]: https://example.com/compare
+[0.6.1]: https://example.com/releases/tag/v0.6.1
 [0.6.0]: https://example.com/releases/tag/v0.6.0
 [0.5.3]: https://example.com/releases/tag/v0.5.3
 [0.5.2]: https://example.com/releases/tag/v0.5.2

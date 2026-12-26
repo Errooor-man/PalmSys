@@ -19,7 +19,7 @@
 
 纯 Python 标准库 + tkinter 实现，**不需要安装任何第三方库**，默认不联网（启用可选的 AI 助手后才会访问你自己配置的模型接口），不改系统设置。
 
-> **版本 0.6.0** · 许可证 [MIT](LICENSE) · 更新记录 [CHANGELOG](CHANGELOG.md)
+> **版本 0.6.1** · 许可证 [MIT](LICENSE) · 更新记录 [CHANGELOG](CHANGELOG.md)
 > · 第三方资源与许可 [THIRD-PARTY.md](THIRD-PARTY.md)
 > · 分支与发版流程 [docs/branches.md](docs/branches.md) · 参与开发 [CONTRIBUTING.md](CONTRIBUTING.md)
 > · [English README](README.en.md)
@@ -1050,6 +1050,13 @@ data/config.json           桌面分区那套
 | 模型 | 默认 `deepseek-chat`；可换成服务商提供的模型名 |
 | API Key | 只保存在本机 `data/config.json` 的 `settings.ai`，**不会进入导出的档案**，也不会写进仓库/日志；输入框用圆点遮盖 |
 | 测试连接 | 发一句话确认 Key、地址、模型是否可用（结果用气泡提示） |
+
+**奖励与失败惩罚**
+
+- **奖励**按 AI 选的难度等级走「自动分配奖励 → 任务」；接受任务时如果没有开启该开关会自动开启。
+- **失败惩罚不重复设置**：未完成时扣什么由你在「自动分配奖励」各等级里的「失败扣除（属性 / 货币）」自动生效，
+  AI 生成的任务上**默认不写额外的失败惩罚**。只有你在「个人情况 / 大目标」里**明确写了**
+  （例如“未完成扣 5 点体质”），AI 才会给对应任务加一条额外惩罚（任务级 `penalty`，只支持属性负数）。
 
 **目标页怎么用**
 

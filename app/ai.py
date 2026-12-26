@@ -224,9 +224,51 @@ def _date_of(text: str) -> dt.date | None:
         return None
 
 
+_PENALTY_HINTS = ("惩罚", "处罚", "罚款", "扣钱", "扣币", "扣货币", "扣属性",
+                  "扣经验", "扣除", "罚", "未完成", "没完成", "失败",
+                  "punish", "penalty", "deduct", "fail", "consequence")
+
+
+def _mentions_penalty(*texts) -> bool:
+    """用户的个人情况/大目标里是否明确提到失败惩罚。
+
+    只有明确提到时才让 AI 给任务加额外惩罚；否则任务的失败后果由
+    「自动分配奖励」等级里已经设置好的失败扣除自动生效，不重复设置。
+    """
+    joined = " ".join(str(t or "") for t in texts).lower()
+    return any(k in joined for k in _PENALTY_HINTS)
+
+
+def _clean_penalty(raw, attrs: list) -> dict:
+    """解析 AI 给出的额外失败惩罚：只接受属性负整数（任务级惩罚只支持属性）。"""
+    if not isinstance(raw, dict):
+        return {}
+    rows = raw.get("attrs")
+    if not isinstance(rows, dict):
+        return {}
+    names = {str(a) for a in attrs}
+    out = {}
+    for key, val in rows.items():
+        name = str(key or "").strip()
+        if name not in names:
+            continue
+        try:
+            n = int(float(val))
+        except Exception:
+            continue
+        if n:
+            out[name] = max(-100, min(-1, -abs(n)))
+    return {"attrs": out} if out else {}
+
+
 def clean_task(raw, levels: list, attrs: list, today: dt.date,
-               deadline: dt.date | None = None, goal_title: str = ""):
-    """把模型给的一条任务清理成可写入的数据；不合格返回 None。"""
+               deadline: dt.date | None = None, goal_title: str = "",
+               allow_penalty: bool = False):
+    """把模型给的一条任务清理成可写入的数据；不合格返回 None。
+
+    默认不带任务级的失败惩罚（失败扣什么由用户在自动奖励等级里设置好）；
+    仅当用户在大目标/个人情况里明确提到惩罚（allow_penalty=True）时才保留。
+    """
     if not isinstance(raw, dict):
         return None
     name = str(raw.get("name") or raw.get("title") or "").strip()[:40]
@@ -246,10 +288,14 @@ def clean_task(raw, levels: list, attrs: list, today: dt.date,
     if kind == "endless":
         due = ""
     goal = str(raw.get("goal") or goal_title or "").strip()[:80]
-    return {"name": name, "desc": desc, "kind": kind, "target": target,
+    spec = {"name": name, "desc": desc, "kind": kind, "target": target,
             "period": period, "due": due, "level": level,
             "auto_attrs": auto_attrs, "mode": "timer" if timer else "manual",
             "timer_minutes": timer_min, "goal": goal}
+    penalty = _clean_penalty(raw.get("penalty"), attrs) if allow_penalty else {}
+    if penalty:
+        spec["penalty"] = penalty
+    return spec
 
 
 def _clean_milestones(raw) -> list:
@@ -338,6 +384,10 @@ def plan_goal(cfg: dict, *, goal: str, profile: str = "", deadline: str = "",
 5. 需要计时的任务设 "timer": true 和 timer_minutes（10~180）；
 6. 截止日期存在时，所有 due 都不能晚于截止日期；今天已过期的不算；
 7. 只输出 JSON 对象，不要解释、不要 Markdown。
+8. **不要设置失败惩罚（penalty）**：未完成时，系统会按「自动分配奖励」等级里用户已经设置好的
+   「失败扣除」自动生效，不需要在任务上重复设置。
+   只有【大目标】或【个人情况】里**明确写了**未完成要额外扣什么时，才给对应任务加
+   "penalty": {{"attrs": {{"属性名": -数字}}}}（负数、只能用上面列出的属性名）；没写就别填。
 
 输出结构：
 {{"summary": "一句话总结这个规划", "milestones": [{{"name": "阶段名", "due": "YYYY-MM-DD"}}],
@@ -361,9 +411,11 @@ def plan_goal(cfg: dict, *, goal: str, profile: str = "", deadline: str = "",
     if not isinstance(rows, list):
         raise AIError("AI 没有返回任务列表")
     seen = {str(n).strip().lower() for n in (existing_names or [])}
+    allow_penalty = _mentions_penalty(goal, profile)
     tasks = []
     for row in rows:
-        spec = clean_task(row, levels, attrs, today, deadline_d, goal)
+        spec = clean_task(row, levels, attrs, today, deadline_d, goal,
+                          allow_penalty=allow_penalty)
         if not spec or spec["name"].lower() in seen:
             continue
         seen.add(spec["name"].lower())
@@ -383,17 +435,19 @@ def plan_adjust(cfg: dict, *, goals: list, tasks: list, levels: list,
                 today: dt.date | None = None, timeout: float = 120) -> dict:
     """根据大目标和现有任务，给出今天的增删提案。
 
-    goals: [{"title","deadline","summary"}]
+    goals: [{"title","deadline","summary","profile"}]
     tasks: [{"id","name","kind","level","done","progress","target","due","goal"}]
     返回 {"note": str, "add": [spec...], "remove": [{"name","task_id","reason"}]}
     """
     today = today or dt.date.today()
     goal_lines = []
     for g in goals[:6]:
-        goal_lines.append("- 「%s」%s%s" % (
+        goal_lines.append("- 「%s」%s%s%s" % (
             g.get("title") or "大目标",
             ("（截止 %s）" % g["deadline"]) if g.get("deadline") else "",
-            ("：" + g["summary"]) if g.get("summary") else ""))
+            ("：" + g["summary"]) if g.get("summary") else "",
+            ("（个人情况：" + str(g["profile"])[:200] + "）")
+            if g.get("profile") else ""))
     task_lines = []
     for t in tasks[:60]:
         task_lines.append("- %s | %s | 进度 %s/%s | %s | %s%s" % (
@@ -418,6 +472,9 @@ def plan_adjust(cfg: dict, *, goals: list, tasks: list, levels: list,
 - remove：只删「未完成、明显重复或偏离目标」的任务；已完成的任务不要删；
   每条写 name（现有任务名）和 reason；
 - note：一句话说明今天为什么这样调整（≤80 字）；
+- 新增任务**不要设置失败惩罚（penalty）**：未完成时按用户自设难度等级里的「失败扣除」自动生效；
+  只有大目标/个人情况里明确写了未完成要额外扣什么时，才给对应任务加
+  "penalty": {{"attrs": {{"属性名": -数字}}}}（负数、只能用上面列出的属性名）；
 - 如果没有必要调整，可以两个数组都返回空。
 只输出 JSON 对象：
 {{"note": "……", "add": [{{"name": "任务名", "desc": "怎么做", "kind": "daily",
@@ -443,6 +500,8 @@ def plan_adjust(cfg: dict, *, goals: list, tasks: list, levels: list,
                         for g in goals}
     existing = {str(t.get("name") or "").strip().lower() for t in tasks}
     by_name = {str(t.get("name") or "").strip().lower(): t for t in tasks}
+    allow_penalty = any(_mentions_penalty(g.get("title"), g.get("profile"),
+                                          g.get("summary")) for g in goals)
 
     adds = []
     raw_add = raw.get("add") if isinstance(raw.get("add"), list) else []
@@ -451,7 +510,8 @@ def plan_adjust(cfg: dict, *, goals: list, tasks: list, levels: list,
         if goal_hint not in goal_titles:
             goal_hint = goal_titles[0] if goal_titles else ""
         deadline = _date_of(deadline_by_goal.get(goal_hint, ""))
-        spec = clean_task(row, levels, attrs, today, deadline, goal_hint)
+        spec = clean_task(row, levels, attrs, today, deadline, goal_hint,
+                          allow_penalty=allow_penalty)
         if not spec or spec["name"].lower() in existing:
             continue
         existing.add(spec["name"].lower())
