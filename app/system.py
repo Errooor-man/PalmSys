@@ -522,6 +522,8 @@ class SystemData:
                                     {"name": "", "qty": 30, "pct": 10,
                                      "fixed": False}]},
             "stats": {"completed": 0, "spent": 0},
+            "goals": [],
+            "ai": {"pending": [], "last_adjust": ""},
         }
 
     def load(self) -> None:
@@ -645,6 +647,20 @@ class SystemData:
                                 {"name": "", "qty": 30, "pct": 10, "fixed": False}]
         _fix_drops(cinfo["rewards"])
         d.setdefault("stats", {"completed": 0, "spent": 0})
+        d.setdefault("goals", [])
+        for g in d["goals"]:
+            g.setdefault("id", _uid("g"))
+            g.setdefault("title", "大目标")
+            g.setdefault("profile", "")
+            g.setdefault("deadline", "")
+            g.setdefault("created", _now())
+            g.setdefault("status", "active")
+            g.setdefault("summary", "")
+            g.setdefault("milestones", [])
+            g.setdefault("last_adjust", "")
+        ai_st = d.setdefault("ai", {})
+        ai_st.setdefault("pending", [])
+        ai_st.setdefault("last_adjust", "")
         for t in d["tasks"]:
             t.setdefault("reward", {"wallet": 0, "attrs": {}})
             t.setdefault("penalty", {})
@@ -655,6 +671,8 @@ class SystemData:
             t.setdefault("desc", "")
             t.setdefault("period", 1)
             t.setdefault("completions", 0)
+            t.setdefault("goal_id", "")
+            t.setdefault("source", "")
             t.setdefault("mode", "manual")          # manual 自判断 / timer 计时型
             t.setdefault("timer_minutes", 25)
             t.setdefault("timer_start", 0)
@@ -2660,6 +2678,171 @@ class SystemData:
         if not notes:
             return None
         return random.choice(notes)
+
+
+    # ------------------------------------------------------------ 大目标 / AI 助手
+    def goals(self) -> list:
+        return self.data.setdefault("goals", [])
+
+    def goal_by_id(self, gid: str):
+        for g in self.goals():
+            if g.get("id") == gid:
+                return g
+        return None
+
+    def add_goal(self, title: str, profile: str = "", deadline: str = "") -> dict:
+        g = {"id": _uid("g"), "title": (title or "").strip()[:80] or "大目标",
+             "profile": (profile or "").strip()[:4000],
+             "deadline": (deadline or "").strip()[:20],
+             "created": _now(), "status": "active", "summary": "",
+             "milestones": [], "last_adjust": ""}
+        self.goals().append(g)
+        self.save()
+        return g
+
+    def update_goal(self, gid: str, **kw) -> bool:
+        g = self.goal_by_id(gid)
+        if not g:
+            return False
+        for k in ("title", "profile", "deadline", "status", "summary",
+                  "milestones", "last_adjust"):
+            if k in kw and kw[k] is not None:
+                g[k] = kw[k]
+        self.save()
+        return True
+
+    def del_goal(self, gid: str) -> bool:
+        if not self.goal_by_id(gid):
+            return False
+        self.data["goals"] = [g for g in self.goals() if g.get("id") != gid]
+        st = self.ai_state()
+        st["pending"] = [p for p in (st.get("pending") or [])
+                         if p.get("goal_id") != gid]
+        self.save()
+        return True
+
+    def goal_tasks(self, gid: str) -> list:
+        return [t for t in self.tasks() if t.get("goal_id") == gid]
+
+    def ai_state(self) -> dict:
+        st = self.data.setdefault("ai", {})
+        st.setdefault("pending", [])
+        st.setdefault("last_adjust", "")
+        return st
+
+    def pending(self) -> list:
+        return self.ai_state().get("pending") or []
+
+    def pending_get(self, pid: str):
+        for p in self.pending():
+            if p.get("id") == pid:
+                return p
+        return None
+
+    def pending_add(self, items: list) -> list:
+        out = []
+        for it in items or []:
+            it = dict(it)
+            it.setdefault("id", _uid("p"))
+            it.setdefault("created", _now())
+            it.setdefault("op", "add")
+            out.append(it)
+        if out:
+            self.ai_state()["pending"].extend(out)
+            self.save()
+        return out
+
+    def pending_drop(self, pid: str) -> bool:
+        st = self.ai_state()
+        before = len(st["pending"])
+        st["pending"] = [p for p in st["pending"] if p.get("id") != pid]
+        if len(st["pending"]) != before:
+            self.save()
+            return True
+        return False
+
+    def pending_clear(self) -> None:
+        st = self.ai_state()
+        if st["pending"]:
+            st["pending"] = []
+            self.save()
+
+    def _level_fallback(self, key: str, fail: bool = False) -> dict:
+        """把自动奖励等级折算成固定兜底奖励（自动奖励关着时任务也能发奖）。"""
+        lv = self.auto_level(key) or {}
+        wallet = lv.get("wallet_fail" if fail else "wallet") or [0, 0]
+        rows = lv.get("attrs_fail" if fail else "attrs") or []
+        lo, _hi = self._range_pair(*wallet)
+        out = {"wallet": max(0, int(lo or 0)) if not fail else int(lo or 0),
+               "attrs": {}}
+        all_names = [a.get("name") for a in self.attributes() if a.get("name")]
+        for row in rows:
+            try:
+                val = int(row.get("lo", 0) or 0)
+            except Exception:
+                val = 0
+            name = str(row.get("name") or "").strip()
+            names = all_names if name == "*" else [name]
+            for n in names:
+                if n and self.attr_by_name(n):
+                    out["attrs"][n] = out["attrs"].get(n, 0) + val
+        return out
+
+    def mark_ai_adjust(self, date_text: str) -> None:
+        st = self.ai_state()
+        st["last_adjust"] = date_text
+        for g in self.goals():
+            g["last_adjust"] = date_text
+        self.save()
+
+    def accept_pending(self, pid: str):
+        item = self.pending_get(pid)
+        if not item:
+            return False, "没有这条调整"
+        op = item.get("op")
+        if op == "add":
+            spec = item.get("task") or {}
+            level = str(spec.get("level") or "")
+            attrs = list(spec.get("auto_attrs") or [])
+            reward = self._level_fallback(level)
+            pen = self._level_fallback(level, fail=True)
+            penalty = {"attrs": {k: v for k, v in (pen.get("attrs") or {}).items() if v}}
+            task = self.add_task(
+                spec.get("name") or "任务", spec.get("kind") or "daily",
+                spec.get("target") or 1, spec.get("desc") or "",
+                reward=reward, penalty=penalty, due=spec.get("due") or "",
+                period=spec.get("period") or 1,
+                mode=spec.get("mode") or "manual",
+                timer_minutes=spec.get("timer_minutes") or 25,
+                auto_level=level, auto_attrs=attrs)
+            if item.get("goal_id"):
+                task["goal_id"] = item["goal_id"]
+            task["source"] = "ai"
+            self.pending_drop(pid)
+            self.save()
+            msg = "已接受「%s」" % task["name"]
+            if level and not self.auto_reward_on("task"):
+                self.set_auto_reward("task", True)
+                msg += "（已开启按难度自动分配奖励）"
+            return True, msg
+        if op == "remove":
+            task = self.task_by_id(item.get("task_id") or "")
+            if not task:
+                name = str(item.get("name") or "")
+                task = next((t for t in self.tasks()
+                             if t.get("name") == name), None)
+            if not task:
+                self.pending_drop(pid)
+                return False, "这条任务已经不在了"
+            name = task.get("name", "")
+            self.del_task(task["id"])
+            self.pending_drop(pid)
+            return True, "已删除「%s」" % name
+        self.pending_drop(pid)
+        return False, "未知的调整类型"
+
+    def reject_pending(self, pid: str) -> bool:
+        return self.pending_drop(pid)
 
 
 # ------------------------------------------------------------------ 用户

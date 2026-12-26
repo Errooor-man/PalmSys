@@ -78,7 +78,10 @@ class Store:
             })
         return {"version": 1, "dock": {"x": 40, "y": 120, "edge": None},
                 "focus": {"on": False}, "button": {}, "page": {},
-                "settings": {"hide_taskbar": True, "show_slot": False},
+                "settings": {"hide_taskbar": True, "show_slot": False,
+                             "ai": {"enabled": False, "auto_start": False,
+                                    "base_url": "https://api.deepseek.com",
+                                    "model": "deepseek-chat", "api_key": ""}},
                 "partitions": parts}
 
     def _normalize(self) -> None:
@@ -101,6 +104,12 @@ class Store:
         settings = self.data.setdefault("settings", {})
         settings.setdefault("hide_taskbar", True)
         settings.setdefault("show_slot", False)
+        ai_cfg = settings.setdefault("ai", {})
+        ai_cfg.setdefault("enabled", False)
+        ai_cfg.setdefault("auto_start", False)
+        ai_cfg.setdefault("base_url", "https://api.deepseek.com")
+        ai_cfg.setdefault("model", "deepseek-chat")
+        ai_cfg.setdefault("api_key", "")
 
     def save(self) -> None:
         os.makedirs(os.path.dirname(self.path), exist_ok=True)

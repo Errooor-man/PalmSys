@@ -2,6 +2,7 @@
 """总控：装配窗口、处理菜单动作、保存配置。"""
 from __future__ import annotations
 
+import datetime as dt
 import os
 import queue
 import subprocess
@@ -12,7 +13,7 @@ import tkinter as tk
 import tkinter.font as tkfont
 from tkinter import messagebox
 
-from . import dialogs, i18n, icons, scanner, winapi
+from . import ai, dialogs, i18n, icons, scanner, winapi
 from .dock import Dock
 from .launcher import ToolButton
 from .panel import Panel
@@ -23,7 +24,7 @@ from .theme import Theme
 from .widgets import Tip, wrap
 
 APP_NAME = "掌上系统"
-APP_VERSION = "0.5.3"
+APP_VERSION = "0.6.0"
 AUTOSTART_NAME = "DesktopPartitionManager"
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
@@ -77,6 +78,10 @@ class Manager:
         self._scanning = False
         self._alive = True
         self._drop_queue: list = []
+        self._ai_queue: queue.Queue = queue.Queue()
+        self._ai_busy = False
+        self._ai_kind = ""
+        self._ai_auto = False
         self._desktop_add = False
         self._desktop_add_restored = False
         self.timers: dict = {}
@@ -126,6 +131,8 @@ class Manager:
             self.root.after(900, self._first_run_setup)
         elif not self.focus:
             self.root.after(1500, self._hint_button)
+        # 开机自启 + AI 自启：启动后读大目标，生成今天的任务调整
+        self.root.after(3500, self.ai_startup_check)
 
     # ------------------------------------------------------------ 用户
     def _register_user(self) -> None:
@@ -137,6 +144,7 @@ class Manager:
         user = self.users.register(name, "modern")
         self.users.set_active(user["id"])
         self.reload_user()
+        self.root.after(2500, self.ai_startup_check)
         self.toast("欢迎，%s" % name)
         if getattr(self, "_pending_welcome", False):
             self._pending_welcome = False
@@ -153,8 +161,15 @@ class Manager:
                 pass
         page = self.system_page
         if page is not None:
+            tab = getattr(page, "tab", "overview")
             try:
-                page.show(page.tab)
+                page.close()
+            except Exception:
+                pass
+            try:
+                self.open_system()
+                if self.system_page is not None:
+                    self.system_page.show(tab)
             except Exception:
                 pass
         try:
@@ -1013,6 +1028,345 @@ class Manager:
                         pass
         except Exception as exc:
             dialogs.MessageDialog(self, "设置失败", str(exc), ok_only=True)
+
+    # ------------------------------------------------------------ AI 助手
+    def ai_settings(self) -> dict:
+        s = self.store.data.setdefault("settings", {})
+        d = s.setdefault("ai", {})
+        d.setdefault("enabled", False)
+        d.setdefault("auto_start", False)
+        d.setdefault("base_url", ai.DEFAULT_BASE)
+        d.setdefault("model", ai.DEFAULT_MODEL)
+        d.setdefault("api_key", "")
+        return d
+
+    def save_ai_settings(self, **kw) -> None:
+        d = self.ai_settings()
+        for k in ("enabled", "auto_start", "base_url", "model", "api_key"):
+            if k in kw:
+                d[k] = kw[k]
+        self.store.save()
+
+    def ai_ready(self) -> bool:
+        d = self.ai_settings()
+        return bool(d.get("enabled")
+                    and str(d.get("api_key") or "").strip()
+                    and str(d.get("base_url") or "").strip()
+                    and str(d.get("model") or "").strip())
+
+    def _ai_levels(self) -> list:
+        """把档案里自设的难度等级整理给 AI（带奖励区间做参考）。"""
+        out = []
+        if self.sysdata is None:
+            return out
+        for lv in self.sysdata.auto_levels():
+            hint = ""
+            wallet = lv.get("wallet") or [0, 0]
+            try:
+                hint = "货币 %s~%s" % (wallet[0], wallet[1])
+            except Exception:
+                hint = ""
+            tidbits = []
+            for row in (lv.get("attrs") or [])[:3]:
+                name = str(row.get("name") or "?")
+                if name == "*":
+                    name = "全部属性"
+                tidbits.append("%s %s~%s" % (name, row.get("lo", 0), row.get("hi", 0)))
+            if tidbits:
+                hint += ("；" + "、".join(tidbits))
+            out.append({"key": lv.get("key", ""), "name": lv.get("name", ""),
+                        "hint": hint})
+        return out
+
+    def _ai_ctx(self) -> dict:
+        sd = self.sysdata
+        attrs = [a.get("name") for a in sd.attributes() if a.get("name")]
+        return {"levels": self._ai_levels(), "attrs": attrs,
+                "currency": sd.system.get("currency", "币"),
+                "lang": i18n.language()}
+
+    def _ai_run(self, kind: str, work, auto: bool = False) -> None:
+        if self._ai_busy:
+            self.toast("AI 助手正在思考，请稍候…")
+            return
+        self._ai_busy = True
+        self._ai_kind = kind
+        self._ai_auto = bool(auto)
+        self.toast("AI 正在思考…")
+
+        def runner():
+            try:
+                self._ai_queue.put(("done", kind, work()))
+            except Exception as exc:
+                self._ai_queue.put(("error", kind, str(exc)))
+
+        threading.Thread(target=runner, daemon=True).start()
+        self.root.after(150, self._ai_poll)
+
+    def _ai_poll(self) -> None:
+        while True:
+            try:
+                status, kind, payload = self._ai_queue.get_nowait()
+            except queue.Empty:
+                break
+            self._ai_busy = False
+            auto = self._ai_auto
+            try:
+                if status == "error":
+                    self._ai_finish_error(kind, str(payload), auto)
+                else:
+                    self._ai_finish(kind, payload, auto)
+            except Exception as exc:
+                self.toast(i18n.T("AI 助手出错了：%s") % exc)
+            finally:
+                self._ai_auto = False
+        if self._ai_busy:
+            self.root.after(150, self._ai_poll)
+
+    def _ai_finish_error(self, kind: str, msg: str, auto: bool) -> None:
+        if auto or kind == "test":
+            self.toast(i18n.T("AI 助手出错了：%s") % msg)
+        else:
+            dialogs.MessageDialog(self, i18n.T("AI 助手"),
+                                  i18n.T("AI 助手出错了：%s") % msg, ok_only=True)
+
+    def _ai_apply_summary(self, goal: dict, plan: dict) -> None:
+        try:
+            self.sysdata.update_goal(
+                goal["id"], summary=str(plan.get("summary") or "")[:300],
+                milestones=plan.get("milestones") or [])
+        except Exception:
+            pass
+
+    def _ai_finish(self, kind: str, payload, auto: bool) -> None:
+        sd = self.sysdata
+        if kind == "test":
+            self.toast(i18n.T("连接成功：%s") % str(payload or "")[:40])
+            return
+        if sd is None:
+            return
+        if kind == "goal":
+            plan = payload.get("plan") or {}
+            gid = payload.get("goal_id") or ""
+            goal = sd.goal_by_id(gid)
+            if goal is not None:
+                self._ai_apply_summary(goal, plan)
+            items = []
+            for spec in plan.get("tasks") or []:
+                items.append({"op": "add", "goal_id": gid, "task": spec,
+                              "reason": str(plan.get("summary") or "")})
+            if items:
+                sd.pending_add(items)
+            sd.mark_ai_adjust(payload.get("today") or "")
+            self.toast(i18n.T("AI 已生成 %d 条任务，请在「目标」里接受或拒绝")
+                       % len(items))
+            self._refresh_system("goals")
+            return
+        if kind == "adjust":
+            plan = payload.get("plan") or {}
+            goal_ids = payload.get("goal_ids") or []
+            goals = [sd.goal_by_id(g) for g in goal_ids]
+            by_title = {g.get("title", ""): g.get("id", "") for g in goals if g}
+            first_gid = goal_ids[0] if goal_ids else ""
+            items = []
+            note = str(plan.get("note") or "")
+            for spec in plan.get("add") or []:
+                gid = by_title.get(str(spec.get("goal") or ""), first_gid)
+                items.append({"op": "add", "goal_id": gid, "task": spec,
+                              "reason": note})
+            for rem in plan.get("remove") or []:
+                task = sd.task_by_id(str(rem.get("task_id") or ""))
+                gid = (task or {}).get("goal_id") or first_gid
+                items.append({"op": "remove", "goal_id": gid,
+                              "task_id": rem.get("task_id") or "",
+                              "name": rem.get("name") or "",
+                              "reason": rem.get("reason") or ""})
+            if items:
+                sd.pending_add(items)
+            sd.mark_ai_adjust(payload.get("today") or "")
+            if items:
+                self.toast(i18n.T("AI 生成了 %d 条任务调整，请在「目标」里接受或拒绝")
+                           % len(items))
+                if auto:
+                    try:
+                        self.open_system()
+                        if self.system_page is not None:
+                            self.system_page.show("goals")
+                    except Exception:
+                        pass
+            else:
+                tail = ("：" + note) if note else ""
+                self.toast(i18n.T("AI 今日没有需要调整的任务") + tail)
+            self._refresh_system("goals")
+            return
+
+    def _refresh_system(self, tab: str | None = None) -> None:
+        page = self.system_page
+        if page is None:
+            return
+        try:
+            page.data = self.sysdata
+            page.show(tab or page.tab)
+        except Exception:
+            pass
+
+    def ai_startup_check(self) -> None:
+        """开机自启动 + 自启动 AI 助手：读大目标，每天生成一次任务调整。"""
+        try:
+            cfg = self.ai_settings()
+            if not (cfg.get("enabled") and cfg.get("auto_start")):
+                return
+            if not self.autostart_enabled():
+                return
+            if not self.ai_ready() or self.sysdata is None:
+                return
+            sd = self.sysdata
+            goals = [g for g in sd.goals()
+                     if g.get("status", "active") == "active"]
+            if not goals:
+                return
+            if sd.pending():
+                self.toast(i18n.T("有 %d 条待确认的 AI 任务调整，打开「目标」查看")
+                           % len(sd.pending()))
+                return
+            today = dt.date.today().isoformat()
+            if sd.ai_state().get("last_adjust") == today:
+                return
+            self.ai_adjust_now(auto=True)
+        except Exception:
+            pass
+
+    def ai_adjust_now(self, goal_id: str = "", auto: bool = False) -> None:
+        if self.sysdata is None:
+            self.reload_user()
+        sd = self.sysdata
+        if sd is None:
+            return
+        if not self.ai_ready():
+            if not auto:
+                self.toast("请先在 设置 → AI 助手 里填好 API Key 和模型")
+            return
+        goals = [g for g in sd.goals()
+                 if g.get("status", "active") == "active"
+                 and (not goal_id or g.get("id") == goal_id)]
+        if not goals:
+            if not auto:
+                self.toast("还没有大目标")
+            return
+        if sd.pending():
+            if not auto:
+                self.toast("先处理完待确认的任务调整")
+            return
+        ctx = self._ai_ctx()
+        today = dt.date.today()
+        gmap = {g["id"]: g for g in goals}
+        tasks = []
+        for t in sd.tasks():
+            gid = t.get("goal_id") or ""
+            if goal_id and gid != goal_id:
+                continue
+            if gid and gid not in gmap:
+                continue
+            tasks.append({
+                "id": t.get("id", ""), "name": t.get("name", ""),
+                "kind": t.get("kind", ""),
+                "level": sd.auto_level_name(t.get("auto_level") or ""),
+                "done": bool(t.get("done")), "progress": t.get("progress", 0),
+                "target": t.get("target", 1), "due": t.get("due", ""),
+                "goal": (gmap.get(gid) or {}).get("title", "")})
+        goal_rows = [{"title": g.get("title", ""), "deadline": g.get("deadline", ""),
+                      "summary": g.get("summary", "")} for g in goals]
+        cfg = dict(self.ai_settings())
+
+        def work():
+            plan = ai.plan_adjust(cfg, goals=goal_rows, tasks=tasks,
+                                  levels=ctx["levels"], attrs=ctx["attrs"],
+                                  currency=ctx["currency"], lang=ctx["lang"],
+                                  today=today)
+            return {"plan": plan, "goal_ids": [g["id"] for g in goals],
+                    "today": today.isoformat()}
+
+        self._ai_run("adjust", work, auto=auto)
+
+    def ai_plan_goal(self, title: str, profile: str = "", deadline: str = "",
+                     goal_id: str = "") -> None:
+        if self.sysdata is None:
+            self.reload_user()
+        sd = self.sysdata
+        if sd is None:
+            return
+        if not self.ai_ready():
+            self.toast("请先在 设置 → AI 助手 里填好 API Key 和模型")
+            return
+        title = (title or "").strip()
+        if not title:
+            self.toast("先写下你的大目标")
+            return
+        goal = sd.goal_by_id(goal_id) if goal_id else None
+        if goal is None:
+            goal = sd.add_goal(title, profile, deadline)
+        else:
+            sd.update_goal(goal["id"], title=title, profile=profile,
+                           deadline=deadline)
+        ctx = self._ai_ctx()
+        existing = [str(t.get("name") or "") for t in sd.tasks()
+                    if not t.get("done")]
+        today = dt.date.today()
+        gid = goal["id"]
+        gtitle = goal["title"]
+        gprofile = goal.get("profile", "")
+        gdeadline = goal.get("deadline", "")
+        cfg = dict(self.ai_settings())
+
+        def work():
+            plan = ai.plan_goal(cfg, goal=gtitle, profile=gprofile,
+                                deadline=gdeadline, levels=ctx["levels"],
+                                attrs=ctx["attrs"], currency=ctx["currency"],
+                                lang=ctx["lang"], today=today,
+                                existing_names=existing)
+            return {"plan": plan, "goal_id": gid, "today": today.isoformat()}
+
+        self._ai_run("goal", work)
+        self._refresh_system("goals")
+
+    def ai_test(self) -> None:
+        if not self.ai_ready():
+            self.toast("请先在 设置 → AI 助手 里填好 API Key 和模型")
+            return
+        cfg = dict(self.ai_settings())
+        self._ai_run("test", lambda: ai.test_connection(cfg))
+
+    def accept_ai(self, pid: str) -> None:
+        if self.sysdata is None:
+            return
+        _ok, msg = self.sysdata.accept_pending(pid)
+        self.toast(msg)
+        self._refresh_system("goals")
+
+    def reject_ai(self, pid: str) -> None:
+        if self.sysdata is None:
+            return
+        self.sysdata.reject_pending(pid)
+        self.toast("已拒绝")
+        self._refresh_system("goals")
+
+    def accept_all_ai(self) -> None:
+        if self.sysdata is None:
+            return
+        n = 0
+        for p in list(self.sysdata.pending()):
+            ok, _msg = self.sysdata.accept_pending(p.get("id", ""))
+            if ok:
+                n += 1
+        self.toast(i18n.T("已接受 %d 条调整") % n)
+        self._refresh_system("goals")
+
+    def reject_all_ai(self) -> None:
+        if self.sysdata is None:
+            return
+        self.sysdata.pending_clear()
+        self.toast("已全部拒绝")
+        self._refresh_system("goals")
 
     # ------------------------------------------------------------ 退出
     def quit(self) -> None:

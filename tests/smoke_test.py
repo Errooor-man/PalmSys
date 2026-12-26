@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""冒烟测试：不开真实数据，在临时目录里把十个标签页、三套配色、三档字号都跑一遍。
+"""冒烟测试：不开真实数据，在临时目录里把十一个标签页、三套配色、三档字号都跑一遍。
 
 用法（在仓库根目录）：
     python tests/smoke_test.py
@@ -77,8 +77,8 @@ def main() -> int:
     m.open_system()
     pump(12)
     page = m.system_page
-    tabs = ("overview", "tasks", "attrs", "shop", "items", "achv",
-            "notes", "guide", "settings", "records")
+    tabs = ("overview", "tasks", "goals", "attrs", "shop", "items",
+            "achv", "notes", "guide", "settings", "records")
     ok = 0
     for size in ("small", "medium", "large"):
         page.set_font_size(size)
