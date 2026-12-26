@@ -19,7 +19,7 @@
 
 纯 Python 标准库 + tkinter 实现，**不需要安装任何第三方库**，默认不联网（启用可选的 AI 助手后才会访问你自己配置的模型接口），不改系统设置。
 
-> **版本 0.4.8** · 许可证 [MIT](LICENSE) · 更新记录 [CHANGELOG](CHANGELOG.md)
+> **版本 0.6.0** · 许可证 [MIT](LICENSE) · 更新记录 [CHANGELOG](CHANGELOG.md)
 > · 第三方资源与许可 [THIRD-PARTY.md](THIRD-PARTY.md)
 > · 分支与发版流程 [docs/branches.md](docs/branches.md) · 参与开发 [CONTRIBUTING.md](CONTRIBUTING.md)
 > · [English README](README.en.md)

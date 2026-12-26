@@ -18,7 +18,7 @@ timed tasks, reward currency and a shop — all editable.
 Pure Python standard library + tkinter. **No third-party packages**, no network access unless you enable the optional AI assistant, no system
 settings changed behind your back.
 
-> **Version 0.4.8** · Licence [MIT](LICENSE) · Changelog [CHANGELOG](CHANGELOG.md)
+> **Version 0.6.0** · Licence [MIT](LICENSE) · Changelog [CHANGELOG](CHANGELOG.md)
 > · Third-party notices [THIRD-PARTY.md](THIRD-PARTY.md) · Branches [docs/branches.md](docs/branches.md)
 
 ## Features
@@ -54,7 +54,7 @@ settings changed behind your back.
 
 Download the installer from
 [`安装程序(Installation program)/`](<安装程序(Installation program)/README.md>) —
-currently `掌上系统-0.4.8-安装程序-中英双语.exe` (≈20.6 MB, one file, no admin rights needed).
+currently `掌上系统-0.6.0-安装程序-中英双语.exe` (≈20.6 MB, one file, no admin rights needed).
 Double-click → choose language → choose folder → install. It creates a desktop shortcut and a
 Start-menu entry, and uninstalls from the Start menu.
 
@@ -114,7 +114,7 @@ Requirements: Windows + Python 3.10–3.15 with tkinter, or the bundled `runtime
 - `main` — stable releases only;
 - `dev` — where new work lands first, merged into `main` when verified;
 - `feature/*` — variants (e.g. `feature/win`, `feature/i18n-en`, `feature/macos`);
-- tags `v0.1.0 … v0.4.8` mark released versions.
+- tags `v0.1.0 … v0.6.0` mark released versions.
 
 See [docs/branches.md](docs/branches.md) (Chinese) for the full workflow.
 
